@@ -15,8 +15,8 @@
   requeue.py batches <checklist.json> <coverage.json> <out_dir> --first K [--requeue requeue.json] [--max 25]
                      [--max-rounds 3]
       - batches of the applicable items with no usable entry: NOT_CHECKED (including a proposed N/A the
-        reviewer refuted), NA (refuted since) or missing; with --requeue also the items whose focus_elements
-        include an uncovered element. Each batch carries 'previous': the old entry and why it came back.
+        reviewer refuted), NA (refuted since) or missing; with --requeue also, per uncovered element, up to
+        --per-element (default 4) items whose focus_elements include it (items already re-checked count). Each batch carries 'previous': the old entry and why it came back.
 
 Round order: finalize → apply-na → N/A review → merge_na_review (→ apply_trigger_fixes → build_checklist
 --previous → review-from-fixes) → batches → checkers → assemble --previous-* → Stage 3b →
@@ -67,6 +67,7 @@ def apply_na(a):
             it.update(applicability="na", na_source="checker", na_reason=e["proposed_na"], na_condition=g["condition"],
                       na_proposed_by=e["checked_by"])
             it.pop("na_trigger", None)
+            it.pop("prefilled_evidence_requests", None)   # the builder attaches gap requests to applicable items only
     for r in rq["refute_na"]:
         it, f = items.get(r["check_id"]), by_id.get(r["finding_id"])
         if not it or it["applicability"] != "na" or not f or f["verification"]["verdict"] != "confirmed":
@@ -123,19 +124,28 @@ def batches(a):
     uncovered = set(json.load(open(a.requeue)).get("uncovered_elements", [])) if a.requeue else set()
     entries = {e["check_id"]: e for e in cov["by_requirement"]}
     select, previous = set(), {}
-    for i in ck["items"]:
-        if i["applicability"] != "applicable":
-            continue
+
+    def take(i, why):
         e = entries.get(i["check_id"])
-        why = None
+        select.add(i["check_id"])
+        previous[i["check_id"]] = dict({k: e[k] for k in ("status", "reason", "finding_ids", "checked_by") if k in e}
+                                       if e else {}, why=why)
+    app = [i for i in ck["items"] if i["applicability"] == "applicable"]
+    for i in app:
+        e = entries.get(i["check_id"])
         if e is None or e["status"] in ("NA", "NOT_CHECKED"):    # after apply-na, an applicable item with a
-            why = "no usable entry"                                # proposed N/A had that N/A refuted
-        elif set(i["focus_elements"]) & uncovered:
-            why = f"examine uncovered element(s) {sorted(set(i['focus_elements']) & uncovered)} and list them in elements_examined"
-        if why:
-            select.add(i["check_id"])
-            previous[i["check_id"]] = dict({k: e[k] for k in ("status", "reason", "finding_ids", "checked_by") if k in e}
-                                           if e else {}, why=why)
+            take(i, "no usable entry")                            # proposed N/A had that N/A refuted
+    # an uncovered element needs a few checks that examine it, not every check that could: up to
+    # --per-element items per element (re-checked items count), preferring items not yet FAIL
+    for x in sorted(uncovered):
+        note = f"also examine uncovered element {x} and list it in elements_examined if you do"
+        have = [c for c in select if x in next(i for i in app if i["check_id"] == c)["focus_elements"]]
+        for c in have:
+            previous[c]["why"] += f"; {note}"
+        cand = [i for i in app if x in i["focus_elements"] and i["check_id"] not in select]
+        cand.sort(key=lambda i: entries.get(i["check_id"], {}).get("status") == "FAIL")
+        for i in cand[:max(0, a.per_element - len(have))]:
+            take(i, f"re-check: {note}")
     if not select:
         print("nothing to re-check", file=sys.stderr)
         return
@@ -155,6 +165,7 @@ def main():
     p2.add_argument("--requeue")
     p2.add_argument("--max", type=int, default=25)
     p2.add_argument("--max-rounds", type=int, default=3)
+    p2.add_argument("--per-element", type=int, default=4)
     p3 = sub.add_parser("review-from-fixes")
     p3.add_argument("checklist"); p3.add_argument("files", nargs="+")
     a = ap.parse_args()
