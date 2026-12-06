@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ShiawasenaHoshi/ai-app-security-audit/schemas/coverage.schema.json",
+  "title": "coverage.json — Stage 5 ledger",
+  "description": "Coverage in two dimensions: by requirement and by architecture element. Cross-file invariants are checked by the validation script (see docs/formats.md §5).",
+  "type": "object",
+  "required": [
+    "run",
+    "checklist_sha256",
+    "by_requirement",
+    "by_architecture",
+    "summary",
+    "run_complete"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run": {
+      "$ref": "common.schema.json#/$defs/run"
+    },
+    "checklist_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "by_requirement": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "by_architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "elements",
+        "uncovered_elements"
+      ],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "description": "Every boundary-crossing interface, context input and output sink.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "element",
+              "examined_by"
+            ],
+            "properties": {
+              "element": {
+                "type": "string",
+                "pattern": "^(I|CI|S)-[0-9]+$"
+              },
+              "examined_by": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/requirement_id"
+                }
+              }
+            }
+          }
+        },
+        "uncovered_elements": {
+          "type": "array",
+          "description": "Elements with empty examined_by. Each must be examined or accepted with a reason before the run is complete.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "element",
+              "accepted",
+              "reason"
+            ],
+            "properties": {
+              "element": {
+                "type": "string",
+                "pattern": "^(I|CI|S)-[0-9]+$"
+              },
+              "accepted": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "accepted_by": {
+                "$ref": "#/$defs/actor_or_human"
+              }
+            },
+            "if": {
+              "properties": {
+                "accepted": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "accepted_by"
+              ]
+            }
+          }
+        }
+      },
+      "description": "Derived by the script from elements_examined of PASS, FAIL and NEEDS_EVIDENCE entries only; never written by agents (except accepted/accepted_by on uncovered elements)."
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "PASS",
+        "FAIL",
+        "NA",
+        "NEEDS_EVIDENCE",
+        "NOT_CHECKED",
+        "by_batch"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "PASS": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "FAIL": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "NA": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "NEEDS_EVIDENCE": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "NOT_CHECKED": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "by_batch": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "PASS",
+              "FAIL",
+              "NA",
+              "NEEDS_EVIDENCE",
+              "NOT_CHECKED"
+            ],
+            "properties": {
+              "PASS": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "FAIL": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "NA": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "NEEDS_EVIDENCE": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "NOT_CHECKED": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "run_complete": {
+      "type": "boolean",
+      "description": "False while any uncovered element is unaccepted or any item lacks a status. Set by the script."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Run-level: what could not be run, read or obtained."
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check_id",
+        "status",
+        "checked_by"
+      ],
+      "properties": {
+        "check_id": {
+          "$ref": "common.schema.json#/$defs/requirement_id"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "NA",
+            "NEEDS_EVIDENCE",
+            "NOT_CHECKED"
+          ]
+        },
+        "evidence": {
+          "$ref": "common.schema.json#/$defs/evidence"
+        },
+        "finding_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^FND-[0-9]+$"
+          }
+        },
+        "hypothesis_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^H-[0-9]+$"
+          }
+        },
+        "na_reason": {
+          "type": "string"
+        },
+        "evidence_request": {
+          "type": "string",
+          "description": "What to ask the team for."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why NOT_CHECKED."
+        },
+        "elements_examined": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/arch_id"
+          }
+        },
+        "checked_by": {
+          "$ref": "common.schema.json#/$defs/actor"
+        },
+        "note": {
+          "type": "string"
+        },
+        "proposed_na": {
+          "type": "string",
+          "description": "With NOT_CHECKED: the checker believes the item is N/A; the N/A reviewer decides."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "PASS"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence",
+              "elements_examined"
+            ],
+            "properties": {
+              "elements_examined": {
+                "minItems": 1
+              },
+              "hypothesis_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "FAIL"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "finding_ids",
+              "elements_examined"
+            ],
+            "properties": {
+              "finding_ids": {
+                "minItems": 1
+              },
+              "elements_examined": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "NA"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "na_reason",
+              "evidence"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "NEEDS_EVIDENCE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence_request"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "NOT_CHECKED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          }
+        }
+      ]
+    },
+    "actor_or_human": {
+      "type": "string",
+      "pattern": "^(agent:[a-z_]+:[0-9]+|script:[a-z_]+|human:.+)$"
+    }
+  }
+}

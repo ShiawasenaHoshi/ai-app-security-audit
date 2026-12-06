@@ -1,0 +1,1141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ShiawasenaHoshi/ai-app-security-audit/schemas/architecture.schema.json",
+  "title": "architecture.json — Stage 1 output",
+  "description": "Recovered architecture of the target. Cross-references between elements are checked by the validation script, not by this schema.",
+  "type": "object",
+  "required": [
+    "run",
+    "summary",
+    "use_cases",
+    "attackers",
+    "external_dependencies",
+    "trust_domains",
+    "components",
+    "interfaces",
+    "boundaries",
+    "context_inputs",
+    "output_sinks",
+    "data_assets",
+    "principals",
+    "flows",
+    "gaps",
+    "triggers",
+    "target_type",
+    "inventory"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run": {
+      "$ref": "common.schema.json#/$defs/run"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "use_cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "actor",
+          "description",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^U-[0-9]+$"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "attackers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "controls",
+          "entry_points",
+          "rationale",
+          "trust_domain"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^A-[0-9]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "controls": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "description": "What the attacker controls: a chat message, a RAG document, a tool response, an MCP tool description, a dependency…"
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "entry_points": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^(I|CI)-[0-9]+$"
+            }
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "trust_domain": {
+            "type": "string",
+            "pattern": "^TD-[0-9]+$"
+          }
+        }
+      }
+    },
+    "external_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "security_assumptions",
+          "evidence",
+          "trust_domain"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^X-[0-9]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "llm_provider",
+              "embedding_provider",
+              "identity_provider",
+              "external_api",
+              "package_registry",
+              "model_registry",
+              "mcp_server_third_party",
+              "storage_service",
+              "other"
+            ]
+          },
+          "version": {
+            "type": "string",
+            "description": "e.g. model name and version for an LLM provider."
+          },
+          "security_assumptions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          },
+          "trust_domain": {
+            "type": "string",
+            "pattern": "^TD-[0-9]+$"
+          }
+        }
+      }
+    },
+    "trust_domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^TD-[0-9]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "purpose",
+          "technology",
+          "maestro_layer",
+          "trust_domain",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^C-[0-9]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "service",
+              "frontend",
+              "worker",
+              "datastore",
+              "queue",
+              "llm",
+              "agent",
+              "tool",
+              "vector_store",
+              "memory_store",
+              "mcp_client",
+              "mcp_server",
+              "mcp_proxy",
+              "training_pipeline",
+              "model_artifact",
+              "ci_cd",
+              "other"
+            ]
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "technology": {
+            "type": "string"
+          },
+          "maestro_layer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "L1",
+              "L2",
+              "L3",
+              "L4",
+              "L5",
+              "L6",
+              "L7",
+              null
+            ],
+            "description": "L1 Foundation Model, L2 Data Operations, L3 Agent Frameworks, L4 Deployment Infrastructure, L5 Evaluation & Observability, L6 Security & Compliance, L7 Agent Ecosystem. Null for components outside any AI layer."
+          },
+          "trust_domain": {
+            "type": "string",
+            "pattern": "^TD-[0-9]+$"
+          },
+          "instances": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from",
+          "to",
+          "transport",
+          "assets_in_flight",
+          "authentication",
+          "purpose",
+          "boundary",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^I-[0-9]+$"
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^(C|X|A)-[0-9]+$",
+            "description": "Initiator."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^(C|X)-[0-9]+$",
+            "description": "Listener / receiver."
+          },
+          "transport": {
+            "type": "string",
+            "description": "e.g. HTTPS, gRPC, stdio, SQL over TLS."
+          },
+          "assets_in_flight": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^D-[0-9]+$"
+            }
+          },
+          "authentication": {
+            "type": "string",
+            "description": "How the receiver authenticates the initiator; 'none' if none."
+          },
+          "purpose": {
+            "type": "string"
+          },
+          "boundary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^B-[0-9]+$"
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "boundaries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "between",
+          "crossings",
+          "controls",
+          "strength",
+          "strength_rationale",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^B-[0-9]+$"
+          },
+          "between": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "string",
+              "pattern": "^TD-[0-9]+$"
+            }
+          },
+          "crossings": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^I-[0-9]+$"
+            }
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "strength": {
+            "enum": [
+              "strong",
+              "moderate",
+              "weak"
+            ]
+          },
+          "strength_rationale": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "context_inputs": {
+      "description": "Every place where text reaches a model's context. The prompt-injection map.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "model_component",
+          "source",
+          "trust",
+          "role",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^CI-[0-9]+$"
+          },
+          "model_component": {
+            "type": "string",
+            "pattern": "^(C|X)-[0-9]+$",
+            "description": "The C- component in the repository that sends the prompt / receives the output (LLM client wrapper or agent loop), not the provider. X- only when no such code exists in the repository (e.g. an MCP server whose model lives in the host)."
+          },
+          "source": {
+            "type": "string",
+            "pattern": "^(C|X|A|D)-[0-9]+$"
+          },
+          "via_interface": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^I-[0-9]+$"
+          },
+          "trust": {
+            "enum": [
+              "untrusted",
+              "partially_trusted",
+              "trusted"
+            ]
+          },
+          "role": {
+            "enum": [
+              "system",
+              "developer",
+              "user",
+              "tool_result",
+              "retrieved_document",
+              "memory",
+              "tool_description",
+              "other_agent",
+              "other"
+            ]
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "output_sinks": {
+      "description": "Every place where model output is consumed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "model_component",
+          "sink_kind",
+          "target",
+          "barriers",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^S-[0-9]+$"
+          },
+          "model_component": {
+            "type": "string",
+            "pattern": "^(C|X)-[0-9]+$",
+            "description": "The C- component in the repository that sends the prompt / receives the output (LLM client wrapper or agent loop), not the provider. X- only when no such code exists in the repository (e.g. an MCP server whose model lives in the host)."
+          },
+          "sink_kind": {
+            "enum": [
+              "tool_call",
+              "sql",
+              "shell",
+              "code_exec",
+              "html_render",
+              "markdown_render",
+              "file_write",
+              "network_request",
+              "memory_write",
+              "message_to_user",
+              "other_agent",
+              "config_change",
+              "other"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^(C|X)-[0-9]+$"
+          },
+          "privileged": {
+            "type": "boolean",
+            "description": "True if the sink performs an action with privileges beyond the attacker's own."
+          },
+          "barriers": {
+            "type": "array",
+            "description": "Deterministic controls between model output and the sink. Empty array = no barrier.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "description",
+                "evidence"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "human_approval",
+                    "allow_list",
+                    "schema_validation",
+                    "policy_check",
+                    "output_encoding",
+                    "sandbox",
+                    "rate_limit",
+                    "other"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "evidence": {
+                  "$ref": "common.schema.json#/$defs/evidence"
+                },
+                "bypassable_by": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Config flags, modes or roles that disable the barrier (e.g. an auto-approve mode)."
+                }
+              }
+            }
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "data_assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "class",
+          "stored_in",
+          "enters_prompt",
+          "enters_embeddings",
+          "enters_logs",
+          "impact",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^D-[0-9]+$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "class": {
+            "enum": [
+              "personal_data",
+              "secret",
+              "credential",
+              "session_token",
+              "access_token",
+              "model_weights",
+              "system_prompt",
+              "embedding",
+              "training_data",
+              "business_data",
+              "user_content",
+              "other"
+            ]
+          },
+          "stored_in": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(C|X)-[0-9]+$"
+            }
+          },
+          "lifecycle": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "created": {
+                "type": "string"
+              },
+              "stored": {
+                "type": "string"
+              },
+              "transmitted": {
+                "type": "string"
+              },
+              "processed": {
+                "type": "string"
+              },
+              "destroyed": {
+                "type": "string"
+              }
+            }
+          },
+          "enters_prompt": {
+            "type": "boolean"
+          },
+          "enters_embeddings": {
+            "type": "boolean"
+          },
+          "enters_logs": {
+            "type": "boolean"
+          },
+          "impact": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "confidentiality",
+              "integrity",
+              "availability"
+            ],
+            "properties": {
+              "confidentiality": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "none"
+                ]
+              },
+              "integrity": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "none"
+                ]
+              },
+              "availability": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low",
+                  "none"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "principals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "permissions",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^P-[0-9]+$"
+          },
+          "kind": {
+            "enum": [
+              "end_user",
+              "admin",
+              "service",
+              "agent",
+              "tool_credential",
+              "mcp_client_identity",
+              "external"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "acts_on_behalf_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^P-[0-9]+$"
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^D-[0-9]+$"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "delegates_to": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^P-[0-9]+$"
+            }
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          }
+        }
+      }
+    },
+    "flows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "use_case",
+          "steps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^FL-[0-9]+$"
+          },
+          "use_case": {
+            "type": "string",
+            "pattern": "^U-[0-9]+$"
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "element"
+              ],
+              "properties": {
+                "element": {
+                  "type": "string",
+                  "pattern": "^(I|CI|S)-[0-9]+$"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "description",
+          "why_not_visible",
+          "request",
+          "related_elements",
+          "evidence"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^G-[0-9]+$"
+          },
+          "description": {
+            "type": "string"
+          },
+          "why_not_visible": {
+            "type": "string"
+          },
+          "request": {
+            "type": "string",
+            "description": "What to ask the team for."
+          },
+          "related_elements": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/arch_id"
+            }
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence",
+            "description": "Must include an absence item showing the search.",
+            "contains": {
+              "properties": {
+                "kind": {
+                  "const": "absence"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "LLM",
+        "RAG",
+        "AGENT",
+        "MCP",
+        "TRAIN",
+        "SELFHOST",
+        "EXPOSE",
+        "HW",
+        "EDGE",
+        "TENANT",
+        "MEDIA",
+        "WEB_FRONTEND",
+        "OAUTH",
+        "FILE_HANDLING",
+        "SELF_CONTAINED_TOKENS",
+        "GRAPHQL",
+        "WEBSOCKET",
+        "WEBRTC",
+        "AUTHN",
+        "SESSION",
+        "HTTP_API"
+      ],
+      "properties": {
+        "LLM": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "RAG": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "AGENT": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "MCP": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/trigger"
+            }
+          ],
+          "properties": {
+            "present": {},
+            "evidence": {},
+            "note": {},
+            "roles": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "client",
+                  "server",
+                  "proxy"
+                ]
+              }
+            },
+            "gap": {}
+          },
+          "unevaluatedProperties": false,
+          "if": {
+            "properties": {
+              "present": {
+                "enum": [
+                  true,
+                  "unknown"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "roles"
+            ],
+            "properties": {
+              "roles": {
+                "minItems": 1
+              }
+            }
+          },
+          "description": "When present is true or 'unknown', roles are required; if the role is itself unknown, list all applicable roles."
+        },
+        "TRAIN": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "SELFHOST": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "EXPOSE": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "HW": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "EDGE": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "TENANT": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "MEDIA": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "WEB_FRONTEND": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "OAUTH": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "FILE_HANDLING": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "SELF_CONTAINED_TOKENS": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "GRAPHQL": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "WEBSOCKET": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "WEBRTC": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "AUTHN": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "SESSION": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "HTTP_API": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        }
+      },
+      "description": "present: true | false | 'unknown'. 'unknown' (depends on deployment) needs a G- gap and is treated as present."
+    },
+    "target_type": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "web_app",
+          "http_api",
+          "mcp_server",
+          "mcp_client_app",
+          "cli_agent",
+          "chat_bot",
+          "library",
+          "batch_pipeline",
+          "training_pipeline",
+          "mobile_or_edge",
+          "other"
+        ]
+      }
+    },
+    "inventory": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Built by a script before the agent runs: entry points, route files, tool and MCP registrations, prompt templates, top-level source directories, manifests. Each item must be mapped to a component or excluded with a reason.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "mapped_to"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^INV-[0-9]+$"
+          },
+          "kind": {
+            "enum": [
+              "entry_point",
+              "route_file",
+              "tool_registration",
+              "mcp_registration",
+              "prompt_template",
+              "source_dir",
+              "manifest",
+              "ci_config",
+              "model_file",
+              "other",
+              "agent_config",
+              "instruction_file"
+            ]
+          },
+          "path": {
+            "type": "string"
+          },
+          "mapped_to": {
+            "oneOf": [
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^C-[0-9]+$"
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "excluded"
+                ],
+                "properties": {
+                  "excluded": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "trigger": {
+      "type": "object",
+      "required": [
+        "present",
+        "evidence"
+      ],
+      "properties": {
+        "present": {
+          "enum": [
+            true,
+            false,
+            "unknown"
+          ]
+        },
+        "evidence": {
+          "$ref": "common.schema.json#/$defs/evidence"
+        },
+        "gap": {
+          "type": "string",
+          "pattern": "^G-[0-9]+$"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "present": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "contains": {
+                  "properties": {
+                    "kind": {
+                      "const": "absence"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "present": {
+                "const": "unknown"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "gap"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

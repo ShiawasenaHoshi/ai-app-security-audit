@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ShiawasenaHoshi/ai-app-security-audit/schemas/checklist.schema.json",
+  "title": "checklist.json — Stage 2 output",
+  "description": "Built by a script from the level, architecture triggers, catalogs and mapping. The N/A review agent only fills na_review.",
+  "type": "object",
+  "required": [
+    "run",
+    "built_from",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/run"
+        }
+      ],
+      "required": [
+        "level"
+      ]
+    },
+    "built_from": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "architecture_sha256",
+        "builder_version"
+      ],
+      "properties": {
+        "architecture_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Hash of the architecture.json the checklist was built from. Rebuild after any architecture fix."
+        },
+        "builder_version": {
+          "type": "string"
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "check_id",
+        "standard",
+        "related_ids",
+        "level",
+        "text",
+        "applicability",
+        "code_verifiable",
+        "focus_elements",
+        "batch",
+        "expected_evidence",
+        "mapping_relation"
+      ],
+      "properties": {
+        "check_id": {
+          "$ref": "common.schema.json#/$defs/requirement_id"
+        },
+        "standard": {
+          "enum": [
+            "ASVS",
+            "AISVS",
+            "METHOD"
+          ]
+        },
+        "related_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/requirement_id"
+          },
+          "description": "AI_SPECIALIZATION: the ASVS IDs it specializes (those remain separate checks; the link puts both IDs on one finding). Empty otherwise."
+        },
+        "mapping_relation": {
+          "enum": [
+            "DUPLICATE",
+            "AI_SPECIALIZATION",
+            "AI_ONLY",
+            "ASVS_ONLY",
+            "METHOD"
+          ]
+        },
+        "level": {
+          "enum": [
+            "L1",
+            "L2",
+            "L3"
+          ],
+          "description": "Effective level. A DUPLICATE ASVS requirement takes the lower of its own and the AISVS level."
+        },
+        "level_pulled_from": {
+          "$ref": "common.schema.json#/$defs/requirement_id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Requirement text, verbatim from the catalog."
+        },
+        "applicability": {
+          "enum": [
+            "applicable",
+            "na"
+          ]
+        },
+        "na_reason": {
+          "type": "string"
+        },
+        "na_trigger": {
+          "type": "string",
+          "description": "Trigger whose absence makes the item N/A, e.g. MCP, TRAIN, OAUTH."
+        },
+        "code_verifiable": {
+          "enum": [
+            "YES",
+            "PARTIAL",
+            "NO"
+          ]
+        },
+        "focus_elements": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/arch_id"
+          },
+          "description": "Where in the architecture to look. Empty if the script cannot derive it."
+        },
+        "prefilled_evidence_requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "gap",
+              "request"
+            ],
+            "properties": {
+              "gap": {
+                "type": "string",
+                "pattern": "^G-[0-9]+$"
+              },
+              "request": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "batch": {
+          "type": "string",
+          "description": "Batch key for subagents, normally the chapter, e.g. 'ASVS-V8' or 'AISVS-C9'."
+        },
+        "na_review": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "outcome",
+            "evidence",
+            "reviewer"
+          ],
+          "properties": {
+            "outcome": {
+              "enum": [
+                "upheld",
+                "refuted"
+              ]
+            },
+            "evidence": {
+              "$ref": "common.schema.json#/$defs/evidence"
+            },
+            "reviewer": {
+              "$ref": "common.schema.json#/$defs/actor"
+            },
+            "note": {
+              "type": "string"
+            }
+          }
+        },
+        "expected_evidence": {
+          "enum": [
+            "presence",
+            "absence",
+            "both"
+          ],
+          "description": "presence: PASS needs evidence of the control. absence: requirement says something must not exist; PASS needs absence evidence. both: universal requirements ('all', 'every', 'only'); PASS needs the control AND an absence search for counterexamples. Default 'both' for requirements worded all/every/only."
+        },
+        "merged_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/requirement_id"
+          },
+          "description": "DUPLICATE only: AISVS IDs whose verification is fully covered by this ASVS check. An AISVS ID that duplicates several ASVS requirements is merged into the first one only; the rest stay as their own checks."
+        },
+        "na_source": {
+          "enum": [
+            "trigger",
+            "checker"
+          ]
+        },
+        "na_proposed_by": {
+          "$ref": "common.schema.json#/$defs/actor"
+        },
+        "applicability_rule": {
+          "type": "string",
+          "description": "For merged items: applicable if ANY member requirement is in scope."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "applicability": {
+                "const": "na"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "na_reason",
+              "na_source"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "na_review": {
+                "properties": {
+                  "outcome": {
+                    "const": "refuted"
+                  }
+                },
+                "required": [
+                  "outcome"
+                ]
+              }
+            },
+            "required": [
+              "na_review"
+            ]
+          },
+          "then": {
+            "properties": {
+              "applicability": {
+                "const": "applicable"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "na_review": {
+                "properties": {
+                  "outcome": {
+                    "const": "upheld"
+                  }
+                },
+                "required": [
+                  "outcome"
+                ]
+              }
+            },
+            "required": [
+              "na_review"
+            ]
+          },
+          "then": {
+            "properties": {
+              "applicability": {
+                "const": "na"
+              },
+              "na_review": {
+                "properties": {
+                  "evidence": {
+                    "contains": {
+                      "properties": {
+                        "kind": {
+                          "const": "absence"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "na_source": {
+                "const": "trigger"
+              }
+            },
+            "required": [
+              "na_source"
+            ]
+          },
+          "then": {
+            "required": [
+              "na_trigger"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "na_source": {
+                "const": "checker"
+              }
+            },
+            "required": [
+              "na_source"
+            ]
+          },
+          "then": {
+            "required": [
+              "na_proposed_by"
+            ]
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "properties": {
+                "mapping_relation": {
+                  "const": "DUPLICATE"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "merged_ids": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

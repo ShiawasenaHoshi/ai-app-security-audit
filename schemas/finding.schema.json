@@ -1,0 +1,819 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ShiawasenaHoshi/ai-app-security-audit/schemas/finding.schema.json",
+  "title": "findings.json — Stages 3–4 output",
+  "description": "Source of truth for findings. findings.sarif is an export. E1 items are hypotheses and are kept apart from findings.",
+  "type": "object",
+  "required": [
+    "run",
+    "findings",
+    "hypotheses"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "run": {
+      "$ref": "common.schema.json#/$defs/run"
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "hypotheses": {
+      "type": "array",
+      "description": "E1: a pattern without a full path. Reported as hypotheses, never as findings, never scored.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "requirement_refs",
+          "description",
+          "evidence",
+          "missing",
+          "status",
+          "check_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^H-[0-9]+$"
+          },
+          "requirement_refs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "common.schema.json#/$defs/requirement_id"
+            }
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          },
+          "missing": {
+            "type": "string",
+            "description": "What is missing to make it E2: which step of the path is not established."
+          },
+          "status": {
+            "enum": [
+              "open",
+              "promoted",
+              "dropped"
+            ]
+          },
+          "check_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "common.schema.json#/$defs/requirement_id"
+            }
+          },
+          "resolution": {
+            "type": "string",
+            "description": "For promoted: the FND- ID; for dropped: why."
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "requirement_refs",
+        "cwe",
+        "taxonomy_tags",
+        "preconditions",
+        "boundaries_crossed",
+        "barriers_considered",
+        "impact",
+        "evidence_level",
+        "severity",
+        "repro",
+        "remediation",
+        "dedup_key",
+        "description",
+        "shape",
+        "primary_location",
+        "found_by"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^FND-[0-9]+$"
+        },
+        "kind": {
+          "enum": [
+            "requirement_violation",
+            "malicious_content",
+            "cross_layer_chain",
+            "unmapped"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "requirement_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "common.schema.json#/$defs/requirement_id"
+          },
+          "description": "Primary check ID first, then related IDs."
+        },
+        "cwe": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^(CWE-[0-9]+|NVD-CWE-noinfo|NVD-CWE-Other)$"
+          }
+        },
+        "taxonomy_tags": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "taxonomy",
+              "version",
+              "id"
+            ],
+            "properties": {
+              "taxonomy": {
+                "enum": [
+                  "OWASP-LLM-Top10",
+                  "OWASP-Agentic-Top10",
+                  "OWASP-MCP-Top10",
+                  "MITRE-ATLAS",
+                  "MAESTRO"
+                ]
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "attacker": {
+          "type": "string",
+          "pattern": "^A-[0-9]+$"
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "condition",
+              "broken_by"
+            ],
+            "properties": {
+              "condition": {
+                "type": "string"
+              },
+              "broken_by": {
+                "type": "string",
+                "description": "Config, flag, role or state that makes the finding not exploitable."
+              },
+              "evidence": {
+                "$ref": "common.schema.json#/$defs/evidence"
+              }
+            }
+          }
+        },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Ordered source → sink. For E2/E3 the first step is attacker-controlled input and the last is the sink.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "step",
+              "element",
+              "action",
+              "evidence"
+            ],
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "element": {
+                "$ref": "common.schema.json#/$defs/arch_id"
+              },
+              "action": {
+                "type": "string",
+                "description": "What happens to the attacker's data at this step."
+              },
+              "evidence": {
+                "$ref": "common.schema.json#/$defs/evidence"
+              }
+            }
+          }
+        },
+        "boundaries_crossed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^B-[0-9]+$"
+          }
+        },
+        "barriers_considered": {
+          "type": "array",
+          "description": "Deterministic barriers on the path and why each is insufficient. Empty only if the architecture lists none on this path.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "barrier",
+              "why_insufficient"
+            ],
+            "properties": {
+              "barrier": {
+                "type": "string"
+              },
+              "why_insufficient": {
+                "type": "string"
+              },
+              "evidence": {
+                "$ref": "common.schema.json#/$defs/evidence"
+              }
+            }
+          }
+        },
+        "impact": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "description"
+          ],
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "data_assets": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^D-[0-9]+$"
+              }
+            }
+          },
+          "description": "Narrative of what the attacker gains. C/I/A lives in the CVSS vector only."
+        },
+        "evidence_level": {
+          "enum": [
+            "E2",
+            "E3"
+          ],
+          "description": "E2 full static path; E3 reproduced. E1 goes to hypotheses."
+        },
+        "probabilistic": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attempts",
+            "successes",
+            "model",
+            "model_version",
+            "temperature",
+            "setup",
+            "retry_cost",
+            "transcripts"
+          ],
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "successes": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "At least 1: probabilistic data is recorded only for reproduced (E3) findings."
+            },
+            "model": {
+              "type": "string"
+            },
+            "model_version": {
+              "type": "string"
+            },
+            "temperature": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "setup": {
+              "type": "string",
+              "description": "Context state, tools enabled, system prompt version."
+            },
+            "retry_cost": {
+              "enum": [
+                "cheap_unobserved",
+                "limited",
+                "observed_and_blocked"
+              ],
+              "description": "Drives AT: cheap_unobserved → AT:N; otherwise AT:P."
+            },
+            "transcripts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "severity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cvss_version",
+            "vector",
+            "score",
+            "rationale"
+          ],
+          "properties": {
+            "cvss_version": {
+              "const": "4.0"
+            },
+            "vector": {
+              "type": "string",
+              "pattern": "^CVSS:4\\.0/AV:[NALP]/AC:[LH]/AT:[NP]/PR:[NLH]/UI:[NPA]/VC:[HLN]/VI:[HLN]/VA:[HLN]/SC:[HLN]/SI:[HLN]/SA:[HLN](/.+)?$"
+            },
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "Computed by the script from the vector; an agent-supplied value that disagrees is an error."
+            },
+            "rationale": {
+              "type": "string",
+              "description": "Why each non-obvious metric value was chosen, AT in particular."
+            }
+          }
+        },
+        "repro": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "verdict",
+            "attempted",
+            "verifier"
+          ],
+          "properties": {
+            "verdict": {
+              "enum": [
+                "confirmed",
+                "refuted",
+                "inconclusive"
+              ]
+            },
+            "attempted": {
+              "type": "string",
+              "description": "What the verifier tried to disprove the finding."
+            },
+            "verifier": {
+              "$ref": "common.schema.json#/$defs/actor"
+            },
+            "evidence": {
+              "$ref": "common.schema.json#/$defs/evidence"
+            }
+          }
+        },
+        "remediation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "text",
+            "priority"
+          ],
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "fix_locations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "line_start",
+                  "line_end"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "line_start": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "line_end": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            },
+            "priority": {
+              "enum": [
+                "immediate",
+                "next_release",
+                "planned"
+              ]
+            }
+          }
+        },
+        "dedup_key": {
+          "type": "string",
+          "pattern": "^[^|]+\\|[^|]+\\|[^|]+$",
+          "description": "<primary requirement ID>|<primary_location.path>|<source> where <source> is the CI-/I- ID of the attacker entry plus the parameter name, or 'none' for missing_control. Line numbers are excluded to survive drift. For run-to-run comparison; the arena matches on location overlap + CWE."
+        },
+        "reproduction_evidence": {
+          "$ref": "common.schema.json#/$defs/evidence",
+          "description": "Runtime or tool evidence of the reproduction. Required for E3."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short narrative for the client: what is wrong, why it matters."
+        },
+        "shape": {
+          "enum": [
+            "dataflow",
+            "missing_control",
+            "misconfiguration"
+          ],
+          "description": "missing_control/misconfiguration: no source→sink path; primary_location is where the control should be."
+        },
+        "primary_location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "line_start",
+            "line_end"
+          ],
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "line_start": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "line_end": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "description": "Sink for dataflow; place of the missing/misconfigured control otherwise. Used for SARIF locations[0] and arena matching. Script checks line_start <= line_end and bounds."
+        },
+        "affected_locations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "line_start",
+              "line_end"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "line_start": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "line_end": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "description": "Other sinks or places with the same root cause."
+        },
+        "found_by": {
+          "$ref": "common.schema.json#/$defs/actor"
+        },
+        "out_of_checklist": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason_kind",
+            "reason"
+          ],
+          "properties": {
+            "reason_kind": {
+              "enum": [
+                "above_level",
+                "unmapped"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "description": "Only for requirements above the target level or bugs that fit no requirement. A bug under an N/A item instead refutes that N/A."
+        },
+        "duplicate_of": {
+          "type": "string",
+          "pattern": "^FND-[0-9]+$",
+          "description": "Set in the merge step. A duplicate carries no verification of its own; finalization and validation follow duplicate_of to the kept finding and use its verdict and refs. If the kept finding is refuted, its duplicates are verified on their own (duplicate_of removed)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "evidence_level": {
+                "const": "E3"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reproduction_evidence"
+            ],
+            "properties": {
+              "reproduction_evidence": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "kind": {
+                          "const": "runtime"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "kind": {
+                          "const": "tool"
+                        },
+                        "analysis": {
+                          "const": "dynamic"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "malicious_content"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requirement_refs": {
+                "prefixItems": [
+                  {
+                    "pattern": "^M-MAL-[0-9]+$"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "cross_layer_chain"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requirement_refs": {
+                "prefixItems": [
+                  {
+                    "pattern": "^M-XL-P[0-9]+$"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "requirement_violation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requirement_refs": {
+                "prefixItems": [
+                  {
+                    "pattern": "^v"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "probabilistic"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence_level": {
+                "const": "E3"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "verification": {
+                "properties": {
+                  "verdict": {
+                    "const": "refuted"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "verification": {
+                "required": [
+                  "evidence"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "dataflow"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "attacker",
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unmapped"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "out_of_checklist"
+            ],
+            "properties": {
+              "requirement_refs": {
+                "prefixItems": [
+                  {
+                    "pattern": "^M-OTHER-[0-9]+$"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "required": [
+                "duplicate_of"
+              ]
+            }
+          },
+          "then": {
+            "required": [
+              "verification"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "unmapped"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "out_of_checklist": {
+                "properties": {
+                  "reason_kind": {
+                    "const": "unmapped"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "out_of_checklist": {
+                "properties": {
+                  "reason_kind": {
+                    "const": "unmapped"
+                  }
+                },
+                "required": [
+                  "reason_kind"
+                ]
+              }
+            },
+            "required": [
+              "out_of_checklist"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "unmapped"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "out_of_checklist": {
+                "properties": {
+                  "reason_kind": {
+                    "const": "above_level"
+                  }
+                },
+                "required": [
+                  "reason_kind"
+                ]
+              }
+            },
+            "required": [
+              "out_of_checklist"
+            ]
+          },
+          "then": {
+            "properties": {
+              "requirement_refs": {
+                "prefixItems": [
+                  {
+                    "pattern": "^v"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
