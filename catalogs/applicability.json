@@ -1,5 +1,5 @@
 {
-  "description": "Which trigger makes a requirement applicable. The most specific prefix wins (requirement > section > chapter). 'always' = no trigger needed. A list means ANY of the triggers. A trigger with present 'unknown' counts as present.",
+  "description": "Which trigger makes a requirement applicable. The most specific prefix wins (requirement > section > chapter). 'always' = no trigger needed. A list means ANY of the triggers. A trigger with present 'unknown' counts as present; 'delegated' makes the requirement 'delegated' (expected outside the repository: one evidence request instead of a check). If a requirement's own rule gives N/A but a broader rule above it (e.g. V6 for V6.2.x) is 'delegated', the requirement is delegated: the delegated component's own settings (its cookies, its password policy) still need evidence. 'delegation_parents' adds triggers whose delegation is inherited where the chapter rule is not the natural parent (proxy session cookies under V3.3, proxy password storage under V11.4.2).",
   "asvs": {
     "default": "always",
     "rules": {
@@ -12,7 +12,39 @@
       "V7": "SESSION",
       "V9": "SELF_CONTAINED_TOKENS",
       "V10": "OAUTH",
-      "V17": "WEBRTC"
+      "V17": "WEBRTC",
+      "V1.2.6": "LDAP",
+      "V1.2.7": "XPATH",
+      "V1.2.8": "LATEX",
+      "V1.3.4": "SVG",
+      "V1.3.8": "JNDI",
+      "V1.3.9": "MEMCACHE",
+      "V1.3.11": "MAIL",
+      "V1.5.1": "XML",
+      "V3.3": "COOKIES",
+      "V3.5.5": "POSTMESSAGE",
+      "V6.1.2": "PASSWORDS",
+      "V6.2": "PASSWORDS",
+      "V11.4.2": "PASSWORDS",
+      "V12.1.3": "MTLS",
+      "V2.3.1": "STATEFUL_FLOWS",
+      "V2.3.3": "STATE_CHANGES",
+      "V2.3.4": "STATE_CHANGES",
+      "V14.3.1": [
+        "WEB_FRONTEND",
+        "SESSION"
+      ]
+    },
+    "delegation_parents": {
+      "V3.3": [
+        "SESSION"
+      ],
+      "V11.4.2": [
+        "AUTHN"
+      ],
+      "V14.3.1": [
+        "SESSION"
+      ]
     }
   },
   "aisvs": {
@@ -35,9 +67,15 @@
       "C5.2.2": "RAG",
       "C5.2.3": "RAG",
       "C5.2.5": "AGENT",
-      "C5.2.6": ["SELFHOST", "TRAIN"],
+      "C5.2.6": [
+        "SELFHOST",
+        "TRAIN"
+      ],
       "C5.3": "TENANT",
-      "C6": ["SELFHOST", "TRAIN"],
+      "C6": [
+        "SELFHOST",
+        "TRAIN"
+      ],
       "C7.1": "LLM",
       "C7.2": "LLM",
       "C7.3": "LLM",
@@ -61,10 +99,19 @@
       "C12.4": "AGENT",
       "C12.5.1": "TRAIN",
       "C12.5.2": "TRAIN",
-      "C12.5.4": "RAG"
+      "C12.5.4": "RAG",
+      "C9.1.2": "LLM",
+      "C9.5.3": "LLM",
+      "C9.5.4": "LLM",
+      "C9.6.1": "LLM",
+      "C2.2.3": "MULTIMODAL_INPUT",
+      "C8.3.2": "MEMORY",
+      "C12.2.4": "EXPOSE",
+      "C2.2.4": "MULTIMODAL_INPUT"
     },
     "notes": {
-      "C10": "Within C10 requirements address MCP clients, servers or proxies. Role filtering is not automated yet: the checker marks requirements for absent roles NOT_CHECKED with proposed_na."
+      "C10": "Within C10 requirements address MCP clients, servers or proxies. Role filtering is not automated yet: the checker marks requirements for absent roles NOT_CHECKED with proposed_na.",
+      "C9": "C9 is gated by AGENT except C9.1.2 (per-execution budgets), C9.5.3 (no access decisions by the model), C9.5.4 (no secrets in model context) and C9.6.1 (inference kill switch), which apply to any LLM application (pilot finding)."
     }
   }
 }

@@ -71,8 +71,8 @@ def main():
             requeue["recheck"].append(cid)
         else:
             entries[cid] = {"check_id": cid, "status": "NEEDS_EVIDENCE", "finding_ids": e["finding_ids"],
-                            "evidence_request": "Decide the inconclusive findings: " + "; ".join(
-                                f"{x}: {by_id[x]['verification']['attempted'][:200]}" for x in e["finding_ids"]),
+                            "evidence_request": "Confirm whether these issues apply in your deployment: " + "; ".join(
+                                by_id[x]["title"] for x in e["finding_ids"]),
                             "elements_examined": e.get("elements_examined", []), "checked_by": e["checked_by"]}
             if e.get("evidence"):
                 entries[cid]["evidence"] = e["evidence"]
@@ -111,6 +111,28 @@ def main():
             entries[cid] = {"check_id": cid, "status": "NOT_CHECKED", "checked_by": entries[cid]["checked_by"],
                             "reason": f"PASS challenged by verifier: {ch['reason'][:300]}"}
             requeue["recheck"].append(cid)
+
+    # step 2c: inconclusive findings referenced by no entry go to their owner entry as NEEDS_EVIDENCE
+    referenced = {x for e in entries.values() for x in e.get("finding_ids", [])}
+    for f in fs["findings"]:
+        if f.get("duplicate_of") or f.get("verification", {}).get("verdict") != "inconclusive" or f["id"] in referenced \
+                or "out_of_checklist" in f:
+            continue
+        cid = owner.get(f["requirement_refs"][0])
+        e = entries.get(cid)
+        if not e or e["status"] in ("FAIL", "NA"):
+            if e and e["status"] == "NA" and cid not in requeue["refute_na"]:
+                requeue["refute_na"].append(cid)
+            continue
+        if e["status"] == "NEEDS_EVIDENCE":
+            e.setdefault("finding_ids", []).append(f["id"])
+        else:
+            entries[cid] = {"check_id": cid, "status": "NEEDS_EVIDENCE", "finding_ids": [f["id"]],
+                            "evidence_request": f"Confirm whether this issue applies in your deployment: {f['title']}",
+                            "elements_examined": e.get("elements_examined", []), "checked_by": e["checked_by"],
+                            "note": f"set to NEEDS_EVIDENCE by finalization (was {e['status']}): inconclusive {f['id']}"}
+            if cid in requeue["recheck"]:
+                requeue["recheck"].remove(cid)
 
     for cid, e in entries.items():
         if e["status"] == "NOT_CHECKED" and e.get("proposed_na"):

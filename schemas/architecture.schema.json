@@ -853,19 +853,35 @@
         "WEBRTC",
         "AUTHN",
         "SESSION",
-        "HTTP_API"
+        "HTTP_API",
+        "LDAP",
+        "XPATH",
+        "LATEX",
+        "SVG",
+        "JNDI",
+        "MEMCACHE",
+        "MAIL",
+        "XML",
+        "COOKIES",
+        "POSTMESSAGE",
+        "PASSWORDS",
+        "MTLS",
+        "STATEFUL_FLOWS",
+        "STATE_CHANGES",
+        "MEMORY",
+        "MULTIMODAL_INPUT"
       ],
       "properties": {
         "LLM": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "RAG": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "AGENT": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "MCP": {
@@ -875,7 +891,13 @@
             }
           ],
           "properties": {
-            "present": {},
+            "present": {
+              "enum": [
+                true,
+                false,
+                "unknown"
+              ]
+            },
             "evidence": {},
             "note": {},
             "roles": {
@@ -914,35 +936,35 @@
           "description": "When present is true or 'unknown', roles are required; if the role is itself unknown, list all applicable roles."
         },
         "TRAIN": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "SELFHOST": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "EXPOSE": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "HW": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "EDGE": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "TENANT": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "MEDIA": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "WEB_FRONTEND": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "OAUTH": {
@@ -950,23 +972,23 @@
           "unevaluatedProperties": false
         },
         "FILE_HANDLING": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "SELF_CONTAINED_TOKENS": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "GRAPHQL": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "WEBSOCKET": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "WEBRTC": {
-          "$ref": "#/$defs/trigger",
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         },
         "AUTHN": {
@@ -978,11 +1000,75 @@
           "unevaluatedProperties": false
         },
         "HTTP_API": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "LDAP": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "XPATH": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "LATEX": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "SVG": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "JNDI": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "MEMCACHE": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "MAIL": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "XML": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "COOKIES": {
           "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "POSTMESSAGE": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "PASSWORDS": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "MTLS": {
+          "$ref": "#/$defs/trigger",
+          "unevaluatedProperties": false
+        },
+        "STATEFUL_FLOWS": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "STATE_CHANGES": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "MEMORY": {
+          "$ref": "#/$defs/trigger_no_delegate",
+          "unevaluatedProperties": false
+        },
+        "MULTIMODAL_INPUT": {
+          "$ref": "#/$defs/trigger_no_delegate",
           "unevaluatedProperties": false
         }
       },
-      "description": "present: true | false | 'unknown'. 'unknown' (depends on deployment) needs a G- gap and is treated as present."
+      "description": "present: true | false | 'unknown' | 'delegated'. 'unknown' (depends on deployment) needs a G- gap and is treated as present. 'delegated' (the functionality is expected but provided outside the repository, e.g. authentication in a reverse proxy) needs a G- gap and absence evidence; its requirements become one evidence request each instead of checks. 'delegated' is allowed only for AUTHN, SESSION, OAUTH, MTLS, PASSWORDS and COOKIES."
     },
     "target_type": {
       "type": "array",
@@ -1085,7 +1171,8 @@
           "enum": [
             true,
             false,
-            "unknown"
+            "unknown",
+            "delegated"
           ]
         },
         "evidence": {
@@ -1138,8 +1225,52 @@
               "gap"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "present": {
+                "const": "delegated"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "gap"
+            ],
+            "properties": {
+              "evidence": {
+                "contains": {
+                  "properties": {
+                    "kind": {
+                      "const": "absence"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                }
+              }
+            }
+          }
         }
       ]
+    },
+    "trigger_no_delegate": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/trigger"
+        }
+      ],
+      "properties": {
+        "present": {
+          "enum": [
+            true,
+            false,
+            "unknown"
+          ]
+        }
+      }
     }
   }
 }

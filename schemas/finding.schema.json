@@ -642,7 +642,7 @@
               "requirement_refs": {
                 "prefixItems": [
                   {
-                    "pattern": "^v"
+                    "pattern": "^(v|M-CONC-|M-DELEG-)"
                   }
                 ]
               }

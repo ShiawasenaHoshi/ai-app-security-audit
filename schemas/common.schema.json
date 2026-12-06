@@ -93,9 +93,9 @@
       }
     },
     "requirement_id": {
-      "description": "ASVS v5.0.0-8.2.1, AISVS v1.01-C9.5.3, method checks M-MAL-1 / M-XL-P1. M-OTHER-n: a real bug that fits no requirement.",
+      "description": "ASVS v5.0.0-8.2.1, AISVS v1.01-C9.5.3, method checks M-MAL-1 / M-XL-P1. M-OTHER-n: a real bug that fits no requirement. M-CONC-n, M-DELEG-n: profile additions (formats.md §3).",
       "type": "string",
-      "pattern": "^(v[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+\\.[0-9]+\\.[0-9]+|v[0-9]+\\.[0-9]+-C[0-9]+\\.[0-9]+\\.[0-9]+|M-MAL-[0-9]+|M-XL-P[0-9]+|M-OTHER-[0-9]+)$"
+      "pattern": "^(v[0-9]+\\.[0-9]+\\.[0-9]+-[0-9]+\\.[0-9]+\\.[0-9]+|v[0-9]+\\.[0-9]+-C[0-9]+\\.[0-9]+\\.[0-9]+|M-MAL-[0-9]+|M-XL-P[0-9]+|M-OTHER-[0-9]+|M-CONC-[0-9]+|M-DELEG-[0-9]+)$"
     },
     "arch_id": {
       "type": "string",

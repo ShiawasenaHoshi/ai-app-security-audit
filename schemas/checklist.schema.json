@@ -139,8 +139,10 @@
         "applicability": {
           "enum": [
             "applicable",
-            "na"
-          ]
+            "na",
+            "delegated"
+          ],
+          "description": "delegated: gated only by triggers with present 'delegated'; becomes a NEEDS_EVIDENCE entry built from the trigger's gap, not a check."
         },
         "na_reason": {
           "type": "string"
@@ -240,6 +242,10 @@
         "applicability_rule": {
           "type": "string",
           "description": "For merged items: applicable if ANY member requirement is in scope."
+        },
+        "delegated_to": {
+          "type": "string",
+          "description": "Trigger(s) that make the item delegated."
         }
       },
       "allOf": [
@@ -376,6 +382,20 @@
                 "maxItems": 0
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "applicability": {
+                "const": "delegated"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "delegated_to"
+            ]
           }
         }
       ]

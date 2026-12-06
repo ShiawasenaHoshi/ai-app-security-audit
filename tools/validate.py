@@ -231,6 +231,8 @@ def check_architecture(arch, target, inventory=None):
         errs.append("MCP components/target_type exist but triggers.MCP is false")
     if (kinds & {"vector_store", "memory_store"} or "retrieved_document" in roles or "memory" in roles) and not on("RAG"):
         errs.append("retrieval/memory elements exist but triggers.RAG is false")
+    if ("memory_store" in kinds or "memory" in roles) and not on("MEMORY"):
+        errs.append("memory elements exist but triggers.MEMORY is false")
     if (kinds & {"agent", "tool"} or "tool_result" in roles) and not on("AGENT"):
         errs.append("agent/tool elements exist but triggers.AGENT is false")
     if (kinds & {"llm", "agent"} or arch["context_inputs"]) and not on("LLM"):
@@ -573,6 +575,8 @@ def check_coverage(cov, ck_raw, fs, arch):
             errs.append(f"{cid}: NA without an upheld N/A review in the checklist")
         if it["applicability"] == "na" and e["status"] != "NA":
             errs.append(f"{cid}: checklist says N/A but status is {e['status']}")
+        if it["applicability"] == "delegated" and e["status"] not in ("NEEDS_EVIDENCE", "FAIL"):
+            errs.append(f"{cid}: delegated item must be NEEDS_EVIDENCE (or FAIL via a confirmed finding), got {e['status']}")
         own = owner_map(ck)
         for fid in e.get("finding_ids", []):
             if fid not in fids:

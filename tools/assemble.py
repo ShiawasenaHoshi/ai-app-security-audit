@@ -2,14 +2,21 @@
 """Assemble Stage 3 batch outputs into findings.json and a draft coverage (by_requirement only),
 then run the merge step (docs/formats.md §4 "Merge").
 
-Usage: assemble.py <checklist.json> <out_dir> <batch.json>...
-Writes <out_dir>/findings.json (pre-verification) and <out_dir>/coverage.draft.json.
+Usage: assemble.py <checklist.json> <architecture.json> <out_dir> [--merge-decisions FILE] <batch.json>...
+Writes <out_dir>/findings.json (pre-verification), <out_dir>/coverage.draft.json and
+<out_dir>/merge-candidates.json.
 
 - Local FND-/H- IDs of each batch are renumbered globally; entry references are rewritten.
 - N/A items of the checklist get an NA entry carrying their N/A review evidence.
+- Delegated items get a NEEDS_EVIDENCE entry: the request of the delegating trigger's gap and the
+  trigger's absence evidence. They are not given to checkers.
 - Merge: findings whose primary_location is in the same file with overlapping lines (±TOL)
   and that share a CWE are grouped; the highest-scoring one is kept, the others get duplicate_of,
   and their requirement_refs and affected locations are added to the kept finding.
+- Second pass: kept findings in different files with compatible CWEs are written to
+  merge-candidates.json for a decision (agent or human). Decisions are applied on the next run with
+  --merge-decisions: {"merge": [{"dup": KEY, "keep": KEY}, ...]} where KEY = {"found_by", "dedup_key"}
+  as given in merge-candidates.json (stable across re-runs, unlike FND numbers).
 """
 import json
 import os
@@ -44,11 +51,18 @@ def overlap(a, b):
 
 
 def main():
-    if len(sys.argv) < 4:
+    args = sys.argv[1:]
+    decisions = {"merge": []}
+    if "--merge-decisions" in args:
+        i = args.index("--merge-decisions")
+        decisions = json.load(open(args[i + 1]))
+        del args[i:i + 2]
+    if len(args) < 4:
         sys.exit(__doc__)
-    ck = json.load(open(sys.argv[1]))
-    out = sys.argv[2]
-    batches = [json.load(open(p)) for p in sys.argv[3:]]
+    ck = json.load(open(args[0]))
+    arch = json.load(open(args[1]))
+    out = args[2]
+    batches = [json.load(open(p)) for p in args[3:]]
     items = {i["check_id"]: i for i in ck["items"]}
 
     findings, hyps, entries = [], [], []
@@ -96,6 +110,18 @@ def main():
                 continue
             entries.append({"check_id": cid, "status": "NA", "na_reason": it["na_reason"], "evidence": r["evidence"],
                             "checked_by": r["reviewer"]})
+        elif it["applicability"] == "delegated":
+            ev, req = [], []
+            for t in it["delegated_to"].split("|"):
+                tr = arch["triggers"][t]
+                ev += tr["evidence"]
+                g = next((x for x in arch["gaps"] if x["id"] == tr.get("gap")), None)
+                if g:
+                    req.append(g["request"])
+            entries.append({"check_id": cid, "status": "NEEDS_EVIDENCE", "evidence": ev,
+                            "evidence_request": " / ".join(dict.fromkeys(req)) or f"Provide evidence for {cid}",
+                            "checked_by": "script:assemble",
+                            "note": f"delegated to deployment via {it['delegated_to']}"})
         elif cid not in seen:
             errs.append(f"{cid}: applicable item has no entry in any batch")
     dup = [c for c in seen if sum(1 for e in entries if e["check_id"] == c) > 1]
@@ -123,14 +149,54 @@ def main():
                 locs.append(loc)
         print(f"merge: {f['id']} -> {home['id']} ({f['primary_location']['path']})", file=sys.stderr)
 
+    by_id = {f["id"]: f for f in findings}
+
+    def key(f):
+        return {"found_by": f["found_by"], "dedup_key": f["dedup_key"]}
+
+    def resolve(k):
+        hits = [f for f in findings if key(f) == k]
+        if len(hits) != 1:
+            sys.exit(f"merge decision: key {k} matches {len(hits)} findings (need exactly 1)")
+        return hits[0]["id"]
+
+    for dec in decisions.get("merge", []):
+        dup, keep = resolve(dec["dup"]), resolve(dec["keep"])
+        if dup == keep:
+            sys.exit(f"merge decision: {dup} cannot be a duplicate of itself")
+        d, k = by_id[dup], by_id[keep]
+        if k.get("duplicate_of"):
+            sys.exit(f"merge decision: {keep} is itself a duplicate")
+        d["duplicate_of"] = keep
+        for r in d["requirement_refs"]:
+            if r not in k["requirement_refs"] and (r in ck_refs or "out_of_checklist" in k):
+                k["requirement_refs"].append(r)
+        locs = k.setdefault("affected_locations", [])
+        for loc in [d["primary_location"]] + d.get("affected_locations", []):
+            if loc not in locs and loc != k["primary_location"]:
+                locs.append(loc)
+        for f in findings:
+            if f.get("duplicate_of") == dup:
+                f["duplicate_of"] = keep
+        print(f"merge (decision): {dup} -> {keep}", file=sys.stderr)
+    live = [f for f in findings if not f.get("duplicate_of")]
+    candidates = []
+    for i, a in enumerate(live):
+        for b in live[i + 1:]:
+            if not overlap(a["primary_location"], b["primary_location"]) and compatible(a["cwe"], b["cwe"]):
+                candidates.append({"a": a["id"], "b": b["id"], "a_key": key(a), "b_key": key(b), "cwe": [a["cwe"], b["cwe"]],
+                                   "a_title": a["title"], "b_title": b["title"],
+                                   "a_location": a["primary_location"], "b_location": b["primary_location"]})
+
     run = {k: v for k, v in ck["run"].items()}
     os.makedirs(out, exist_ok=True)
     json.dump({"run": run, "findings": findings, "hypotheses": hyps},
               open(os.path.join(out, "findings.json"), "w"), indent=1, ensure_ascii=False)
     json.dump({"by_requirement": entries}, open(os.path.join(out, "coverage.draft.json"), "w"), indent=1,
               ensure_ascii=False)
+    json.dump(candidates, open(os.path.join(out, "merge-candidates.json"), "w"), indent=1, ensure_ascii=False)
     print(f"{len(findings)} findings ({len(findings) - len(kept)} merged as duplicates), {len(hyps)} hypotheses, "
-          f"{len(entries)} entries", file=sys.stderr)
+          f"{len(entries)} entries, {len(candidates)} merge candidates for review", file=sys.stderr)
 
 
 if __name__ == "__main__":

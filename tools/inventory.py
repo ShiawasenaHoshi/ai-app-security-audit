@@ -29,6 +29,8 @@ MANIFESTS = {"go.mod", "package.json", "pyproject.toml", "setup.py", "setup.cfg"
              "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts", "Dockerfile", "docker-compose.yml",
              "docker-compose.yaml", "Makefile", "uv.lock", "poetry.lock", "package-lock.json", "pnpm-lock.yaml",
              "yarn.lock", "go.sum", "Cargo.lock", "composer.lock"}
+LOCKFILES = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock", "go.sum", "Cargo.lock", "composer.lock",
+             "poetry.lock", "uv.lock", "Gemfile.lock"}
 MANIFEST_RE = re.compile(r"^requirements.*\.txt$")
 INSTRUCTION_FILES = {"CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", ".windsurfrules", "copilot-instructions.md"}
 AGENT_CONFIG_NAMES = {".mcp.json", "mcp.json", "claude_desktop_config.json"}
@@ -149,6 +151,8 @@ def main():
             ext = os.path.splitext(name)[1].lower()
             kinds = {k: None for k in classify_name(rel, name)}
             where = "source" if ext in SOURCE_EXT else "config" if (ext in CONFIG_EXT or name in MANIFESTS) else None
+            if name in LOCKFILES:
+                where = None   # dependency metadata: "bin", "main" etc. belong to dependencies, not to the target
             if where and not TEST_RE.search(rel):
                 lines = read_text(full)
                 if lines is not None:

@@ -50,7 +50,7 @@ Each standard's own citation format, always with the version:
 
 - ASVS: `v5.0.0-8.2.1`
 - AISVS: `v1.01-C9.5.3`
-- Method checks outside both standards: `M-MAL-<n>` (malicious content), `M-XL-P<n>` (MAESTRO cross-layer chains), `M-OTHER-<n>` (a real bug that fits no requirement).
+- Method checks outside both standards: `M-MAL-<n>` (malicious content), `M-XL-P<n>` (MAESTRO cross-layer chains), `M-CONC-<n>` and `M-DELEG-<n>` (profile additions, §3), `M-OTHER-<n>` (a real bug that fits no requirement).
 
 ### 1.4 Evidence
 
@@ -104,7 +104,7 @@ Sections:
 14. `principals[]` (`P-`) — on whose behalf they act, credentials, permissions, delegation.
 15. `flows[]` (`FL-`) — one per key use case: ordered I-/CI-/S- steps. Diagrams (service architecture, information flows) are rendered into `architecture.md` as Mermaid.
 16. `gaps[]` (`G-`) — what cannot be seen in the repository and what to request, with `absence` evidence of the search.
-17. `triggers` — each with `present` (`true` / `false` / `"unknown"`) and evidence; `false` requires `absence` evidence; `"unknown"` (depends on deployment, e.g. a library whose exposure is decided by the host) requires a G- gap and is treated as present; `MCP` requires `roles` when `true` or `"unknown"` (list all plausible roles if unsure). When unsure between `false` and `"unknown"`, choose `"unknown"`: a wrong `false` silently removes checks. Definitions (§2.1).
+17. `triggers` — each with `present` (`true` / `false` / `"unknown"` / `"delegated"`) and evidence; `false` requires `absence` evidence; `"unknown"` (depends on deployment, e.g. a library whose exposure is decided by the host) requires a G- gap and is treated as present; `MCP` requires `roles` when `true` or `"unknown"` (list all plausible roles if unsure). When unsure between `false` and `"unknown"`, choose `"unknown"`: a wrong `false` silently removes checks. `"delegated"` means the functionality is expected but provided outside the repository (typically authentication and sessions in a reverse proxy or gateway); it needs a G- gap and `absence` evidence, and its requirements become one evidence request each instead of checks (§3). Allowed only for `AUTHN`, `SESSION`, `OAUTH`, `MTLS`, `PASSWORDS`, `COOKIES`; the evidence should show the delegating component in a shipped deployment artifact where one exists, not only in documentation. Definitions (§2.1).
 
 ### 2.1 Trigger definitions
 
@@ -131,6 +131,27 @@ Sections:
 | `GRAPHQL` | it exposes a GraphQL endpoint | none | ASVS V4.3 |
 | `WEBSOCKET` | it exposes WebSocket endpoints | SSE or plain HTTP only | ASVS V4.4 |
 | `WEBRTC` | it uses WebRTC (signalling, TURN, media) | none | ASVS V17 |
+
+Technology triggers gate single requirements that are entirely about one technology (pilot finding: without them such requirements could only end as "proposed N/A"):
+
+| Trigger | Present when | Gates |
+|---|---|---|
+| `LDAP`, `XPATH`, `LATEX`, `JNDI`, `MEMCACHE` | the code builds LDAP / XPath / LaTeX / JNDI / memcache queries or documents | ASVS V1.2.6, V1.2.7, V1.2.8, V1.3.8, V1.3.9 |
+| `SVG` | it accepts or renders user- or model-supplied SVG (including SVG inside rendered Markdown/HTML) | ASVS V1.3.4 |
+| `MAIL` | it sends or receives mail (SMTP/IMAP) | ASVS V1.3.11 |
+| `XML` | it parses XML, including through libraries: docx/xlsx/pptx/epub document loaders, SVG, RSS/sitemap loaders, SAML, SOAP. With document ingestion of unknown formats use `"unknown"` | ASVS V1.5.1 |
+| `COOKIES` | it sets cookies | ASVS V3.3 |
+| `POSTMESSAGE` | its frontend uses `postMessage` | ASVS V3.5.5 |
+| `PASSWORDS` | it stores or verifies user passwords | ASVS V6.1.2, V6.2, V11.4.2 (V11.4.4, deriving keys from passwords, stays ungated) |
+| `MTLS` | it authenticates peers by client certificate | ASVS V12.1.3 |
+| `STATEFUL_FLOWS` | it has multi-step business flows | ASVS V2.3.1 |
+| `STATE_CHANGES` | it performs state-changing writes or transactions on behalf of callers | ASVS V2.3.3, V2.3.4 |
+| `MEMORY` | it keeps persistent conversation or agent memory | AISVS C8.3.2 |
+| `MULTIMODAL_INPUT` | it accepts image, audio or video input for a model | AISVS C2.2.3, C2.2.4 |
+
+Applicability changes from the pilot: AISVS C9.1.2, C9.5.3, C9.5.4 and C9.6.1 apply to any LLM application (`LLM`), not only agents; C12.2.4 follows `EXPOSE`; ASVS V14.3.1 follows `WEB_FRONTEND` or `SESSION`.
+
+**Inherited delegation.** A technology rule is more specific than its chapter rule (V6.2 → `PASSWORDS` under V6 → `AUTHN`; V3.3 → `COOKIES` under V3 → `WEB_FRONTEND`). If the specific rule gives N/A but a broader rule is `"delegated"`, the requirement is delegated, not N/A: the delegated component's own cookies and password policy still need evidence.
 
 Trigger values are decided on the product code. Demo, example and test code count only if they ship with the product or are deployed; otherwise record them in `inventory` as excluded.
 
@@ -159,7 +180,9 @@ Built by a script from the level, the triggers, the catalogs and the AISVS→ASV
 Other rules:
 
 - ASVS requirements up to the level, gated by ASVS triggers (no `WEB_FRONTEND` → V3 `na`, etc.); AISVS requirements up to the level whose trigger is present.
-- Method checks: `M-MAL-*` always; `M-XL-*` per trigger.
+- Method checks: `M-MAL-*` always; `M-XL-*` per trigger; `M-CONC-1` with `HTTP_API` (shared state across concurrent requests — ASVS has safe concurrency only at L3, V15.4, while a cross-caller data mix is an L1 confidentiality problem; pilot finding).
+- `M-DELEG-1` (L1) is applicable whenever any trigger is `"delegated"`: the delegated control must not be bypassable — the service is not reachable around the delegating component in shipped artifacts and defaults, and identity headers it passes on are not accepted from other callers. Without it, delegation would remove every in-repo check of the delegation itself.
+- Items gated only by `"delegated"` triggers get `applicability: "delegated"` and `delegated_to`. They are not given to checkers; assembly turns each into a `NEEDS_EVIDENCE` entry with the trigger's gap request and its absence evidence.
 - Gaps from Stage 1 are attached as `prefilled_evidence_requests`.
 - `expected_evidence`: `presence` (PASS needs code/tool/runtime evidence of the control), `absence` (the requirement says something must not exist, e.g. M-MAL — PASS needs `absence` evidence) or `both` (universal requirements worded "all / every / only" — PASS needs the control **and** an absence search for counterexamples; one parameterized query does not prove all are). The script defaults requirements worded all/every/only to `both`.
 
@@ -173,7 +196,7 @@ Each item: `check_id`, `standard`, `mapping_relation`, `related_ids`, `merged_id
 
 Finding fields:
 
-- `kind`: `requirement_violation` (first ref is a standard ID), `malicious_content` (first ref `M-MAL-*`), `cross_layer_chain` (first ref `M-XL-*`), `unmapped` (first ref `M-OTHER-*`, with `out_of_checklist`).
+- `kind`: `requirement_violation` (first ref is a standard ID, `M-CONC-*` or `M-DELEG-*`), `malicious_content` (first ref `M-MAL-*`), `cross_layer_chain` (first ref `M-XL-*`), `unmapped` (first ref `M-OTHER-*`, with `out_of_checklist`).
 - `shape`: `dataflow` (source → sink; `attacker` and `path` required), `missing_control`, `misconfiguration` (`path` optional; `primary_location` is where the control should be — agents must not invent a sink line).
 - `title`, `description` (short narrative for the client).
 - `requirement_refs` (primary first), `cwe[]` (at least one; `NVD-CWE-noinfo` / `NVD-CWE-Other` allowed), `taxonomy_tags[]` (each with `taxonomy`, `version`, `id`).
@@ -193,7 +216,7 @@ Finding fields:
 
 **Report and arena treatment of verdicts:** `confirmed` — report body, scored; `inconclusive` — report section "unconfirmed", scored separately by the arena; `refuted` — kept in the file, excluded from the report body, not scored as a positive.
 
-**Merge (before verification).** Different batches can report the same bug under different primary IDs. A merge step groups findings whose `primary_location` overlaps (same file, ±N lines) and whose CWE is compatible; one is kept, the others get `duplicate_of` and their requirement IDs are added to the kept finding. Script check after merge: no two kept findings overlap that way. Duplicates carry no `verification`; every rule below that reads a finding's verdict or refs follows `duplicate_of` to the kept finding. If the kept finding is refuted, its duplicates lose `duplicate_of` and go to verification on their own.
+**Merge (before verification).** Different batches can report the same bug under different primary IDs. A merge step groups findings whose `primary_location` overlaps (same file, ±N lines) and whose CWE is compatible; one is kept, the others get `duplicate_of` and their requirement IDs are added to the kept finding. Script check after merge: no two kept findings overlap that way. **Second pass:** kept findings with compatible CWEs that the first pass did not merge (different files, or the same file further apart) are listed in `merge-candidates.json` (the same root cause is often reported at the sink by one checker and at the source by another); an agent or a human decides, and decisions are applied by re-running assembly with `--merge-decisions`, keyed by `found_by` + `dedup_key` (FND numbers change between runs). Duplicates carry no `verification`; every rule below that reads a finding's verdict or refs follows `duplicate_of` to the kept finding. If the kept finding is refuted, its duplicates lose `duplicate_of` and go to verification on their own.
 
 **Arena matching** does not rely on `dedup_key` or on the requirement ID: a finding matches a ground-truth vulnerability when its `primary_location` overlaps the ground-truth location (same file, ±N lines) and the CWE is compatible. One finding matches at most one ground-truth item; `affected_locations` are scored separately. Requirement placement is a separate metric.
 
@@ -231,3 +254,11 @@ Validation (script):
 - `by_architecture.elements` equals the set {boundary-crossing I-} ∪ {all CI-} ∪ {all S-};
 - `summary` counts equal recomputed counts;
 - `run_complete` is true only if all of the above pass and every uncovered element is accepted.
+
+## 6. report.md (Stage 6)
+
+Rendered by `tools/render_report.py` from the four artifacts, without a model. Sections: summary; scope and triggers; findings with an exploitable path (`shape: dataflow`); control gaps (`missing_control`, `misconfiguration`) — the standards' purpose is to mark lost controls, so gaps are findings, but they are presented apart from exploitable paths so the client sees what to fix first; unconfirmed and refuted findings; open hypotheses; what to ask the team (NEEDS_EVIDENCE grouped by request); coverage by chapter; N/A by trigger; not checked; the architecture document as an appendix.
+
+## 7. Running agents
+
+Agents read an untrusted repository and must not see ground truth or other runs. A prohibition in the prompt is not enough: in the pilot, checkers searched the whole disk for a missing dependency's source and saw paths of other benchmark runs. Run every agent in a sandbox whose filesystem contains only the target (read-only), the methodology repository and its own output directory, with no network except the model API. Do not run agents with the target as their working directory: tools that load project instructions (e.g. `.claude/CLAUDE.md`) would treat the target's files as instructions.
