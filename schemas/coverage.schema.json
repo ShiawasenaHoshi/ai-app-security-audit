@@ -175,6 +175,25 @@
               }
             }
           }
+        },
+        "pass_spot_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sampled",
+            "challenged"
+          ],
+          "properties": {
+            "sampled": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "challenged": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "description": "PASS entries sampled by verifiers and how many were challenged: an estimate of how reliable the remaining PASS entries are."
         }
       }
     },
@@ -188,6 +207,11 @@
         "type": "string"
       },
       "description": "Run-level: what could not be run, read or obtained."
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Finalization rounds run (initial pass = 1)."
     }
   },
   "$defs": {
@@ -255,6 +279,10 @@
         "proposed_na": {
           "type": "string",
           "description": "With NOT_CHECKED: the checker believes the item is N/A; the N/A reviewer decides."
+        },
+        "na_condition": {
+          "type": "string",
+          "description": "With proposed_na: the condition that is not met, as a short label shared across items (a trigger name such as COOKIES, or a feature such as 'OTP', 'MCP elicitation'). The second N/A review works condition by condition."
         }
       },
       "allOf": [
@@ -347,7 +375,12 @@
             ]
           }
         }
-      ]
+      ],
+      "dependentRequired": {
+        "proposed_na": [
+          "na_condition"
+        ]
+      }
     },
     "actor_or_human": {
       "type": "string",

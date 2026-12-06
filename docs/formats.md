@@ -201,47 +201,75 @@ Finding fields:
 - `title`, `description` (short narrative for the client).
 - `requirement_refs` (primary first), `cwe[]` (at least one; `NVD-CWE-noinfo` / `NVD-CWE-Other` allowed), `taxonomy_tags[]` (each with `taxonomy`, `version`, `id`).
 - `out_of_checklist` with `reason_kind` `above_level` (first ref is a standard ID) or `unmapped` (exactly when `kind` is `unmapped`) and a reason. Reported separately, exempt from the FAIL-reference rule. Not for N/A items: a bug there refutes the N/A.
-- `duplicate_of`: set in the merge step (§4 "Merge").
+- `cluster`: set by assembly (§4 "Clusters"). `impact_reachable`: whether a concrete consequence is reachable by an attacker of the architecture; decides the severity basis.
 - `attacker` (A-ID; an attacker not in the catalog means the architecture is incomplete — fix it first), `preconditions[]` with what breaks each.
 - `path[]` (ordered steps, each with an architecture element and `code` evidence), `boundaries_crossed[]`, `barriers_considered[]` with why each is insufficient. Prompt injection: "the model can be fooled" is not a finding; the finding is the absence of a deterministic barrier between the fooled model and the sink.
 - `primary_location` (sink, or the place of the missing control) and `affected_locations[]` (other sinks with the same root cause).
 - `impact`: narrative + affected D-IDs. C/I/A is expressed only in the CVSS vector.
 - `evidence_level`: `E2` full static path; `E3` reproduced (requires `reproduction_evidence` of kind `runtime` or a `dynamic` tool; a static-analysis hit is not a reproduction). `E1` goes to `hypotheses[]` (`H-`) with `status` (`open` / `promoted` / `dropped`), the `check_ids` it concerns and what is missing; never scored.
 - `probabilistic` (only with E3): `attempts`, `successes` (≥ 1), `model`, `model_version`, `temperature` (nullable), `setup`, `retry_cost` (`cheap_unobserved` / `limited` / `observed_and_blocked`), `transcripts`. Not part of the score. Required when the path passes through a CI- element and the sink is reached via model output, and the finding is E3.
-- `severity`: CVSS 4.0 `vector`, `score`, `rationale`. The script computes the score from the vector (agent value must match) and checks `retry_cost` against AT (`cheap_unobserved` → `AT:N`). Prompt injection is scored by achieved impact (Microsoft AI bug bar).
+- `severity` (§4 "Severity"): basis `cvss` — CVSS 4.0 `vector`, `score`, `rationale`; the script computes the score from the vector (agent value must match) and checks `retry_cost` against AT (`cheap_unobserved` → `AT:N`); prompt injection is scored by achieved impact (Microsoft AI bug bar). Basis `control_gap` — `priority` and `rationale`, computed by the script.
 - `repro[]`.
-- `found_by` and `verification` (`verdict` `confirmed` / `refuted` / `inconclusive`, what was attempted, `verifier`, evidence — required for `refuted`). Script: `verifier != found_by`.
+- `found_by` and `verification` (`verdict` `confirmed` / `refuted` / `inconclusive`, what was attempted, `verifier`, evidence — required for `refuted`; `corrections` the verifier made; `split_from_cluster`). Every finding is verified. Script: `verifier != found_by`.
 - `remediation`: `text`, `fix_locations[]`, `priority` (`immediate` / `next_release` / `planned`).
 - `dedup_key`: `<primary requirement ID>|<primary_location.path>|<source>`, where source is the CI-/I- ID of the attacker entry plus the parameter name, or `none`. No line numbers. Used to compare runs.
 
 **Report and arena treatment of verdicts:** `confirmed` — report body, scored; `inconclusive` — report section "unconfirmed", scored separately by the arena; `refuted` — kept in the file, excluded from the report body, not scored as a positive.
 
-**Merge (before verification).** Different batches can report the same bug under different primary IDs. A merge step groups findings whose `primary_location` overlaps (same file, ±N lines) and whose CWE is compatible; one is kept, the others get `duplicate_of` and their requirement IDs are added to the kept finding. Script check after merge: no two kept findings overlap that way. **Second pass:** kept findings with compatible CWEs that the first pass did not merge (different files, or the same file further apart) are listed in `merge-candidates.json` (the same root cause is often reported at the sink by one checker and at the source by another); an agent or a human decides, and decisions are applied by re-running assembly with `--merge-decisions`, keyed by `found_by` + `dedup_key` (FND numbers change between runs). Duplicates carry no `verification`; every rule below that reads a finding's verdict or refs follows `duplicate_of` to the kept finding. If the kept finding is refuted, its duplicates lose `duplicate_of` and go to verification on their own.
+**Severity.** Two bases, because the standards mark lost controls whether or not a consequence is shown (pilot: the same control gap scored 2.0 by one checker and 6.3 by another):
 
-**Arena matching** does not rely on `dedup_key` or on the requirement ID: a finding matches a ground-truth vulnerability when its `primary_location` overlaps the ground-truth location (same file, ±N lines) and the CWE is compatible. One finding matches at most one ground-truth item; `affected_locations` are scored separately. Requirement placement is a separate metric.
+- `impact_reachable: true` → basis `cvss`: CVSS 4.0 of the consequence an attacker of the architecture can reach. Always for `dataflow`; also for a missing control whose consequence is shown (e.g. no authentication on an endpoint that deletes data). The consequence must be shown: `attacker` and `path` are required, otherwise it is a control gap.
+- `impact_reachable: false` → basis `control_gap`: the requirement is violated but no consequence is reachable from the code (detective, hardening and process controls; defence in depth behind a working control). No CVSS vector. `priority` = `high` if the primary (first) requirement is L1 **and** a data asset in `impact.data_assets` is sensitive (its class is secret / credential / session_token / access_token, or one of its C/I/A impacts is `high`); `medium` if one of the two holds; `low` otherwise. Computed by `tools/severity.py`; the item's status is still FAIL. Order in the report: Critical/High/Medium consequences, high-priority gaps, Low consequences, medium and low gaps. Known weakness: the agent chooses `impact.data_assets`; the verifier checks them.
 
-**Validation (script):** IDs unique; every evidence path exists at `target.commit` with `line_start <= line_end` within the file; `primary_location`/`affected_locations` likewise; `attacker`, D-, B-, path elements resolve in `architecture.json`; every requirement ref is in the checklist (as `check_id`, `related_ids` or `merged_ids`) unless `out_of_checklist`; `verifier != found_by`; score equals the score computed from the vector; `retry_cost` consistent with AT.
+**Clusters (before verification).** Different batches report the same root cause under different requirements and in different files (at the source, at the policy check, at the sink). Clustering groups such findings **without removing any**: each finding keeps its refs, location and verdict; the verifier works through a cluster at once and gives a verdict on each member; the report shows a cluster once. Pilot 2 showed why: a destructive merge (one finding kept, others folded in) hid different bugs in 9 of 52 kept findings and could not be undone.
 
-SARIF export: `ruleId` = primary requirement ID; `locations[0]` = `primary_location`; `relatedLocations` = `affected_locations`; `codeFlows` = `path`; `partialFingerprints.dedupKey` = `dedup_key`; `level` from score (≥7.0 `error`, ≥4.0 `warning`, else `note`); the full finding in `properties`.
+- Automatic rule, narrow on purpose: same file, lines within ±5, an identical specific CWE (generic CWEs such as CWE-284 and CWE families do not count).
+- Decisions (`cluster_decisions` in `findings.json`, keyed by `found_by` + `dedup_key`, stable across assemblies): `join a b` (same root cause: fixing one fixes the other), `apart a b`, `split x` (x is a different bug from everything it was grouped with). Applied in order after the automatic rule, on every assembly. Stage 3b: an agent decides on `merge-candidates.json` (pairs from different clusters with CWEs in one family). The verifier may split (below). A human may add decisions (`human:<name>`).
+- The report leads a cluster with its most urgent confirmed member and lists the other members' requirements and locations. Arena and run comparison count clusters, not findings.
+
+**Verification.** Every finding gets a verdict. The unit of work is a cluster (`tools/plan_verification.py`): one verifier reads all members together; a cluster never goes to a verifier who found one of its members. The verifier may:
+
+- correct `primary_location`, `affected_locations`, `cwe`, `requirement_refs` (not the primary one), `severity`, `impact_reachable`, `remediation` — the finding is changed, old and new values are kept in `verification.corrections`. A different root cause is not a correction;
+- split a member out of its cluster (`cluster_splits`);
+- file a **new finding** for a bug it noticed (`new_findings`, `found_by` = the verifier). It is a normal finding: unverified, sent to another verifier in the next planning pass (pilot 2: a verifier found an authentication bypass stronger than the finding it was checking, and the format had no place for it);
+- spot-check PASS entries: `plan_verification.py` draws one seeded random sample per round (max(10, 15 %) of the PASS entries; in later rounds only that round's new PASS entries), plus every PASS of a checker who had a PASS challenged when the operator passes `--pass-from-checkers` (`requeue.json` `suspect_checkers`) — the sample measures the error rate, the follow-up lowers it; and every sampled entry gets `upheld` or `challenged` (with evidence) in `pass_checks`. The share challenged is reported as an estimate of PASS reliability (pilots: 3 of ~30 sampled were wrong).
+
+**Arena matching** (one finding per cluster: its lead) does not rely on `dedup_key` or on the requirement ID: a finding matches a ground-truth vulnerability when its `primary_location` overlaps the ground-truth location (same file, ±N lines) and the CWE is compatible. One finding matches at most one ground-truth item; `affected_locations` are scored separately. Requirement placement is a separate metric.
+
+**Validation (script):** IDs unique; every evidence path exists at `target.commit` with `line_start <= line_end` within the file; `primary_location`/`affected_locations` likewise; `attacker`, D-, B-, path elements resolve in `architecture.json`; every requirement ref is in the checklist (as `check_id`, `related_ids` or `merged_ids`) unless `out_of_checklist`; `verifier != found_by`; score equals the score computed from the vector, priority equals the computed priority; `retry_cost` consistent with AT; clusters equal those recomputed from the rule and `cluster_decisions`; a correction never changes the primary requirement.
+
+SARIF export: `ruleId` = primary requirement ID; `locations[0]` = `primary_location`; `relatedLocations` = `affected_locations`; `codeFlows` = `path`; `partialFingerprints.dedupKey` = `dedup_key`; `level` from score (≥7.0 `error`, ≥4.0 `warning`, else `note`; control gaps: priority high → `warning`, else `note`); the full finding in `properties`.
 
 ## 5. coverage.json (Stage 5)
 
-**By requirement** (written by checking agents): one entry per checklist item with status (§1.5), evidence, `finding_ids`, `hypothesis_ids`, `na_reason`, `evidence_request`, `reason`, `proposed_na`, `elements_examined`, `checked_by`.
+**By requirement** (written by checking agents): one entry per checklist item with status (§1.5), evidence, `finding_ids`, `hypothesis_ids`, `na_reason`, `evidence_request`, `reason`, `proposed_na` with `na_condition` (a short label of the unmet condition shared across items: a trigger name or a feature such as `OTP`, `MCP elicitation`), `elements_examined`, `checked_by`.
 
 **By architecture** (derived by the script from `elements_examined` of PASS, FAIL and NEEDS_EVIDENCE entries only): for every boundary-crossing interface, every CI- and every S- element, the checks that examined it. Elements with none go to `uncovered_elements`; each is examined later or accepted with a reason and `accepted_by` (an agent or `human:<name>`; required when accepted).
 
-**Finalization (after Stage 4), in this order:**
+**Finalization and the re-check loop.** Both pilots ended with 70–75 `NOT_CHECKED` items (mostly N/A proposals by checkers), so finalization is a loop, not a single pass. `tools/finalize.py` runs when every finding is verified and writes `coverage.json` and `requeue.json`:
 
-1. Resolve duplicates (follow `duplicate_of`).
-2. Recompute statuses from verdicts:
-   - a FAIL whose findings are all refuted → `NOT_CHECKED`, reason "findings refuted, recheck", back to the checking queue;
-   - a FAIL with only inconclusive findings → `NEEDS_EVIDENCE` with those `finding_ids`;
-   - any non-NA entry (PASS, NEEDS_EVIDENCE, NOT_CHECKED) whose `check_id` or `merged_ids` contains a ref of a confirmed finding → FAIL. This is how an AI_SPECIALIZATION finding fails the ASVS check too;
-   - an NA entry in that situation → its N/A is refuted (step 3).
-3. Second N/A review on checker proposals and on N/As hit by confirmed findings. Upheld → checklist item `na` (`na_source: checker`), coverage entry `NA`. Refuted → checklist item `applicable`, coverage entry `NOT_CHECKED`, item re-queued.
-4. Re-queued items go back to Stage 3 (and their findings through merge and Stage 4); repeat from step 1 until the queue is empty or the remaining items are left `NOT_CHECKED` with a reason.
-5. Recompute `checklist_sha256` and derive `by_architecture`.
-6. Validation.
+1. Recompute statuses from verdicts:
+   - a FAIL whose findings are all refuted → `NOT_CHECKED`, reason "findings refuted, recheck";
+   - a FAIL with inconclusive and no confirmed findings → `NEEDS_EVIDENCE` with those `finding_ids`;
+   - a PASS challenged by a spot-check and not re-checked since → `NOT_CHECKED`;
+   - any non-NA entry whose `check_id` or `merged_ids` contains a ref of a confirmed finding → FAIL. This is how an AI_SPECIALIZATION finding fails the ASVS check too, and how a verifier's new finding fails its requirement;
+   - an NA entry in that situation → `refute_na` (the confirmed finding refutes the N/A);
+   - an inconclusive finding referenced by no entry → `NEEDS_EVIDENCE` on the entry of its first ref.
+   - finding IDs an entry cites although the finding no longer cites the item (corrected refs) are dropped; a FAIL or NEEDS_EVIDENCE left without findings → `NOT_CHECKED`;
+   - an inconclusive finding referenced by no entry goes to the first of its items that is not NA; if all are NA → `review_na` (the N/A reviewer must consider it, `findings_considered`).
+2. `requeue.json`: `recheck` (NOT_CHECKED items), `refute_na`, `review_na`, `propose_na` grouped by `na_condition` (an item whose N/A was refuted before is re-checked instead), `uncovered_elements` (not accepted), `suspect_checkers`.
+
+A round (`tools/requeue.py` describes the commands):
+
+1. `requeue.py apply-na`: proposals become checker-sourced N/A items (`na_source: checker`, `na_condition`, `na_proposed_by`), unreviewed; `refute_na` items become applicable with the finding as evidence.
+2. The N/A reviewer (Stage 2 prompt, second pass) works **condition by condition** — one search per condition, then each item — and may return `trigger_fixes` when a trigger is wrong. `merge_na_review.py`.
+3. Trigger errors go back into the architecture: `apply_trigger_fixes.py` (widening from any agent; narrowing — to `false` or `"delegated"` — only from the N/A reviewer, because it removes checks; `by` must be the file's author), `validate.py architecture`, `build_checklist.py --previous` (carries checker N/A and reviews), `requeue.py review-from-fixes` (items made N/A by a fix to `false` get an upheld review from the fix's evidence). Checkers may also return `trigger_fixes`, widening only.
+4. `requeue.py batches --requeue requeue.json`: batches of applicable items with no usable entry (NOT_CHECKED, a refuted N/A, a newly applicable item) and of the items whose `focus_elements` include an uncovered element, each with the previous entry and why it came back. Checkers (Stage 3) on them.
+5. `assemble.py --previous-findings --previous-coverage`: earlier findings keep IDs, verdicts and cluster decisions; new batch entries replace old ones.
+6. Stage 3b on new candidates, then `plan_verification.py` / verify / `apply_verification.py` until no finding is unverified (new verifier findings need a second pass), PASS sample from the round's new PASS entries.
+7. `finalize.py` again.
+
+Stop when `requeue.json` is empty or after 3 rounds in all (`requeue.py` refuses a fourth); what is left stays `NOT_CHECKED` with its reason, and `run_complete` is false. An uncovered element that no round examined is accepted with a reason in `accepted-elements.json` (`accepted_by`: an agent or `human:<name>`), passed to every later `finalize.py --accepted`.
 
 **Run level:** `limitations[]` (what could not be run, read or obtained), `run_complete` (set by the script).
 
@@ -249,15 +277,15 @@ Validation (script):
 
 - every checklist item has exactly one entry; no entries outside the checklist;
 - status-specific rules of §1.5, including: `NA` only for `na` items with upheld review; `PASS` evidence matches `expected_evidence`; `FAIL` has at least one confirmed finding;
-- every `finding_id` exists (duplicates resolved to kept findings); every confirmed finding without `out_of_checklist` is referenced by at least one `FAIL`; every inconclusive finding is referenced by a `FAIL` or a `NEEDS_EVIDENCE` entry; duplicates are exempt;
+- every finding is verified; every `finding_id` exists; every confirmed finding without `out_of_checklist` is referenced by at least one `FAIL`; every inconclusive finding is referenced by a `FAIL` or a `NEEDS_EVIDENCE` entry, or every item it cites is NA with a review that lists it in `findings_considered`;
 - every `elements_examined` ID exists in `architecture.json`;
 - `by_architecture.elements` equals the set {boundary-crossing I-} ∪ {all CI-} ∪ {all S-};
-- `summary` counts equal recomputed counts;
+- `summary` counts equal recomputed counts, `pass_spot_check` equals the counts in `findings.json` `pass_checks`;
 - `run_complete` is true only if all of the above pass and every uncovered element is accepted.
 
 ## 6. report.md (Stage 6)
 
-Rendered by `tools/render_report.py` from the four artifacts, without a model. Sections: summary; scope and triggers; findings with an exploitable path (`shape: dataflow`); control gaps (`missing_control`, `misconfiguration`) — the standards' purpose is to mark lost controls, so gaps are findings, but they are presented apart from exploitable paths so the client sees what to fix first; unconfirmed and refuted findings; open hypotheses; what to ask the team (NEEDS_EVIDENCE grouped by request); coverage by chapter; N/A by trigger; not checked; the architecture document as an appendix.
+Rendered by `tools/render_report.py` from the four artifacts, without a model. One entry per cluster (an *issue*). Sections: executive summary (half a page: counts, the issues to fix first, the most decisive questions for the team, how complete the audit is including the PASS spot-check rate); summary; scope and triggers; issues with a reachable consequence (basis `cvss`); control gaps (basis `control_gap`) — the standards' purpose is to mark lost controls, so gaps are findings, but they are presented apart so the client sees what to fix first; unconfirmed issues and refuted findings; open hypotheses; what to ask the team (NEEDS_EVIDENCE grouped by request); coverage by chapter; N/A by trigger; not checked; the architecture document as an appendix.
 
 ## 7. Running agents
 

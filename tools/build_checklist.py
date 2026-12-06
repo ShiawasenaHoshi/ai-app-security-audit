@@ -228,7 +228,8 @@ def build(arch_raw, level, catalogs, previous=None):
                 continue
             if p.get("na_source") == "checker":
                 if p["applicability"] == "na" or p.get("na_review", {}).get("outcome") == "refuted":
-                    for k in ("applicability", "na_reason", "na_source", "na_proposed_by", "na_review"):
+                    for k in ("applicability", "na_reason", "na_source", "na_proposed_by", "na_condition", "na_review",
+                              "na_review_history", "na_findings_to_consider"):
                         if k in p:
                             it[k] = p[k]
                         else:
@@ -236,6 +237,9 @@ def build(arch_raw, level, catalogs, previous=None):
                     it.pop("na_trigger", None)
             elif "na_review" in p and p.get("na_trigger") and p.get("na_trigger") == it.get("na_trigger"):
                 it["na_review"] = p["na_review"]
+                for k in ("na_review_history", "na_findings_to_consider"):
+                    if k in p:
+                        it[k] = p[k]
                 if p["na_review"]["outcome"] == "refuted":
                     it["applicability"] = "applicable"
 

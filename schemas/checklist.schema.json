@@ -212,6 +212,14 @@
             },
             "note": {
               "type": "string"
+            },
+            "findings_considered": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^FND-[0-9]+$"
+              },
+              "description": "Findings under this item that the reviewer considered (required when the item listed na_findings_to_consider)."
             }
           }
         },
@@ -246,6 +254,56 @@
         "delegated_to": {
           "type": "string",
           "description": "Trigger(s) that make the item delegated."
+        },
+        "na_condition": {
+          "type": "string",
+          "description": "Checker-sourced N/A: the condition label from the proposal (coverage entry na_condition)."
+        },
+        "na_findings_to_consider": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^FND-[0-9]+$"
+          },
+          "description": "Set by requeue.py: an inconclusive finding cites this N/A item; the next N/A review must consider it."
+        },
+        "na_review_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "outcome",
+              "evidence",
+              "reviewer"
+            ],
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "upheld",
+                  "refuted"
+                ]
+              },
+              "evidence": {
+                "$ref": "common.schema.json#/$defs/evidence"
+              },
+              "reviewer": {
+                "$ref": "common.schema.json#/$defs/actor"
+              },
+              "note": {
+                "type": "string"
+              },
+              "findings_considered": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^FND-[0-9]+$"
+                },
+                "description": "Findings under this item that the reviewer considered (required when the item listed na_findings_to_consider)."
+              }
+            }
+          },
+          "description": "Earlier reviews of this item, oldest first."
         }
       },
       "allOf": [

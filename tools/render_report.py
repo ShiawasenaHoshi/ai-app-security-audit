@@ -3,20 +3,24 @@
 
 Usage: render_report.py <architecture.json> <checklist.json> <findings.json> <coverage.json> [--architecture-md FILE] > report.md
 
-Sections: summary; scope and triggers; findings with an exploitable path (shape dataflow); control gaps
-(missing_control / misconfiguration); unconfirmed findings; open hypotheses; what to ask the team;
-coverage by chapter; N/A requirements; not checked; appendix with the architecture document.
+Sections: executive summary; summary; scope and triggers; issues with an exploitable path; control gaps;
+unconfirmed issues; refuted findings; open hypotheses; what to ask the team; coverage by chapter;
+N/A requirements; not checked; appendix with the architecture document.
+
+An issue is a cluster of findings with one root cause (tools/clusters.py). It is shown once, led by its
+most urgent confirmed finding, with the other members' requirements and locations.
 """
 import argparse
 import collections
 import json
+import os
+import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clusters import lead  # noqa: E402
+from severity import band, label, rank  # noqa: E402
 
 BANDS = ["Critical", "High", "Medium", "Low", "None"]
-
-
-def band(score):
-    return "Critical" if score >= 9 else "High" if score >= 7 else "Medium" if score >= 4 else "Low" if score > 0 else "None"
 
 
 def loc(l):
@@ -27,16 +31,23 @@ def short(t, n=140):
     return t if len(t) <= n else t[:n].rstrip() + "…"
 
 
-def finding_md(f, req_text):
+def finding_md(f, req_text, others=()):
+    """One issue: the lead finding f plus the other members of its cluster."""
     s = f["severity"]
-    out = [f"### {f['id']} — {f['title']}", "",
-           f"**{band(s['score'])} {s['score']}** · `{s['vector']}` · {', '.join(f['cwe'])} · "
+    conf = [o for o in others if o["verification"]["verdict"] == "confirmed"]
+    refs = list(dict.fromkeys(f["requirement_refs"] + [r for o in conf for r in o["requirement_refs"]]))
+    locs = [x for x in f.get("affected_locations", [])] + [o["primary_location"] for o in conf]
+    locs = [x for i, x in enumerate(locs) if x != f["primary_location"] and x not in locs[:i]]
+    ids = f["id"] + (" + " + ", ".join(o["id"] for o in others) if others else "")
+    out = [f"### {f['title']} ({ids})", "",
+           f"**{label(f)}**" + (f" · `{s['vector']}`" if s["basis"] == "cvss" else "") + f" · {', '.join(f['cwe'])} · "
            f"verified: {f['verification']['verdict']} · evidence level {f['evidence_level']}", "",
            f["description"], "",
            "**Requirements:** " + "; ".join(f"`{r}`" + (f" — {short(req_text[r])}" if r in req_text else "")
-                                           for r in f["requirement_refs"]), "",
-           f"**Where:** {loc(f['primary_location'])}" + (
-               "; also " + ", ".join(loc(x) for x in f.get("affected_locations", [])[:6]) if f.get("affected_locations") else ""), ""]
+                                           for r in refs), "",
+           f"**Where:** {loc(f['primary_location'])}" + ("; also " + ", ".join(loc(x) for x in locs[:8]) if locs else ""), ""]
+    if s["basis"] == "control_gap":
+        out += [f"**Why no reachable consequence:** {s['rationale']}", ""]
     if f.get("path"):
         out.append(f"**Path** (attacker {f.get('attacker')}):")
         for st in f["path"]:
@@ -49,7 +60,12 @@ def finding_md(f, req_text):
         out.append("")
     out += [f"**Impact:** {f['impact']['description']}", "",
             f"**Fix ({f['remediation']['priority']}):** {f['remediation']['text']}", "",
-            f"<details><summary>Verification</summary>\n\n{f['verification']['attempted']}\n\n</details>", ""]
+            f"<details><summary>Verification</summary>\n\n{f['verification']['attempted']}"
+            + "".join(f"\n\nCorrected {c['field']}: {json.dumps(c['from'])} → {json.dumps(c['to'])}"
+                      for c in f["verification"].get("corrections", []))
+            + (f"\n\nWhy corrected: {f['verification']['corrections_why']}" if f["verification"].get("corrections_why") else "")
+            + "".join(f"\n\n{o['id']} ({o['found_by']}, `{o['requirement_refs'][0]}`): {o['verification']['verdict']}"
+                      for o in others) + "\n\n</details>", ""]
     return out
 
 
@@ -69,26 +85,60 @@ def main():
         for p in parts[1:]:
             mid, _, txt = p.partition(": ")
             req_text[mid] = txt
-    unverified = [f["id"] for f in fs["findings"] if not f.get("duplicate_of") and "verification" not in f]
+    unverified = [f["id"] for f in fs["findings"] if "verification" not in f]
     if unverified:
         raise SystemExit(f"findings without verification, run Stage 4 first: {unverified}")
-    kept = [f for f in fs["findings"] if not f.get("duplicate_of")]
+    by_cl = collections.defaultdict(list)
+    for f in fs["findings"]:
+        by_cl[f["cluster"]].append(f)
+    issues = []          # (lead, other members, status of the issue)
+    for c, members in by_cl.items():
+        vs = {f["verification"]["verdict"] for f in members}
+        st = "confirmed" if "confirmed" in vs else "inconclusive" if "inconclusive" in vs else "refuted"
+        if st == "refuted":
+            continue
+        ld = lead([f for f in members if f["verification"]["verdict"] == st])
+        issues.append((ld, [f for f in members if f is not ld and f["verification"]["verdict"] != "refuted"], st))
+    issues.sort(key=lambda x: (rank(x[0]), x[0]["id"]))
+    conf = [x for x in issues if x[2] == "confirmed"]
+    exploit = [x for x in conf if x[0]["severity"]["basis"] == "cvss"]
+    gaps = [x for x in conf if x[0]["severity"]["basis"] == "control_gap"]
+    unconf = [x for x in issues if x[2] == "inconclusive"]
     by_v = collections.defaultdict(list)
-    for f in kept:
+    for f in fs["findings"]:
         by_v[f["verification"]["verdict"]].append(f)
-    conf = sorted(by_v["confirmed"], key=lambda f: -f["severity"]["score"])
-    exploit = [f for f in conf if f["shape"] == "dataflow"]
-    gaps = [f for f in conf if f["shape"] != "dataflow"]
     S = cov["summary"]
+    psc = S.get("pass_spot_check", {"sampled": 0, "challenged": 0})
 
     o = [f"# Security audit report — {run['target']['name']}", "",
          f"Commit `{run['target']['commit']}` · level {ck['run']['level']} · ASVS {run['catalogs']['asvs']} + AISVS "
          f"{run['catalogs']['aisvs']} (mapping {run['catalogs']['mapping']}) · run `{run['run_id']}`"
          + (f" · models: " + ", ".join(f"{k} {v}" for k, v in run.get("models", {}).items()) if run.get("models") else ""), ""]
+    # executive summary: what a reader needs if they read nothing else
+    decided = S["PASS"] + S["FAIL"] + S["NA"]
+    gaps_by_id = {g["id"]: g for g in arch["gaps"]}
+    ask = collections.Counter(p["gap"] for e in cov["by_requirement"] if e["status"] == "NEEDS_EVIDENCE"
+                              for p in items.get(e["check_id"], {}).get("prefilled_evidence_requests", []))
+    o += ["## Executive summary", "",
+          f"{len(exploit)} issue(s) with a reachable consequence and {len(gaps)} control gap(s) without one were confirmed"
+          + (f"; the most severe is {label(exploit[0][0])}." if exploit else "."), ""]
+    first = [x for x in conf if rank(x[0])[0] <= 1][:5]      # Critical/High/Medium and high-priority gaps
+    if first:
+        o += ["**Fix first:**", ""] + [f"- **{label(x[0])}** — {x[0]['title']} ({loc(x[0]['primary_location'])})"
+                                       for x in first] + [""]
+    if ask:
+        o += ["**Most decisive questions for the team:**", ""] + [
+            f"- {gaps_by_id.get(g, {}).get('description', g)} (decides {n} requirement(s))" for g, n in ask.most_common(3)] + [""]
+    o += [f"**How complete this is:** {decided} of {S['total']} in-scope requirements are decided (PASS, FAIL or N/A); "
+          f"{S['NEEDS_EVIDENCE']} need evidence from the team, {S['NOT_CHECKED']} were not checked."
+          + (f" Verifiers re-examined a random sample of {psc['sampled']} PASS results and overturned {psc['challenged']}"
+             f" ({100 * psc['challenged'] // max(psc['sampled'], 1)}%): read the remaining PASS results with that error rate in mind."
+             if psc["sampled"] else " PASS results were not spot-checked."), ""]
     o += ["## Summary", "",
-          f"- **{len(conf)} confirmed findings**: {len(exploit)} with an exploitable path, {len(gaps)} control gaps. " +
-          (f"By severity: " + ", ".join(f"{b} {n}" for b in BANDS for n in [sum(1 for f in conf if band(f['severity']['score']) == b)] if n) + "." if conf else ""),
-          f"- {len(by_v['inconclusive'])} unconfirmed, {len(by_v['refuted'])} refuted by the verifier; "
+          f"- **{len(conf)} confirmed issues** ({len(by_v['confirmed'])} findings before grouping by root cause): "
+          f"{len(exploit)} with a reachable consequence, {len(gaps)} control gaps. " +
+          (f"By severity: " + ", ".join(f"{b} {n}" for b in BANDS for n in [sum(1 for x in exploit if band(x[0]['severity']['score']) == b)] if n) + "." if exploit else ""),
+          f"- {len(unconf)} unconfirmed issues, {len(by_v['refuted'])} findings refuted by the verifier; "
           f"{sum(1 for h in fs.get('hypotheses', []) if h['status'] == 'open')} open hypotheses.",
           f"- **Requirements:** {S['total']} in scope at this level — PASS {S['PASS']}, FAIL {S['FAIL']}, "
           f"NEEDS_EVIDENCE {S['NEEDS_EVIDENCE']}, N/A {S['NA']}, NOT_CHECKED {S['NOT_CHECKED']}.",
@@ -105,22 +155,23 @@ def main():
             o.append(f"| {t} | {val} | {(v.get('note') or '')[:120]} |")
     o += ["", "Triggers not listed are absent (with a documented search).", ""]
 
-    o += ["## Findings with an exploitable path", ""]
-    for f in exploit:
-        o += finding_md(f, req_text)
+    o += ["## Issues with a reachable consequence", "", "Scored with CVSS 4.0 of the consequence an attacker can reach.", ""]
+    for f, others, _ in exploit:
+        o += finding_md(f, req_text, others)
     if not exploit:
         o += ["None.", ""]
-    o += ["## Control gaps", "", "Requirements of the standards that the code does not meet. Severity is CVSS 4.0 of "
-          "the reachable consequence; for detective and hardening controls it overstates urgency.", ""]
-    for f in gaps:
-        o += finding_md(f, req_text)
+    o += ["## Control gaps", "", "Requirements of the standards that the code does not meet, with no consequence shown to "
+          "be reachable. Priority comes from the requirement level and the sensitivity of the data the control protects "
+          "(L1 and sensitive data: high; one of the two: medium; neither: low).", ""]
+    for f, others, _ in gaps:
+        o += finding_md(f, req_text, others)
     if not gaps:
         o += ["None.", ""]
 
-    if by_v["inconclusive"]:
-        o += ["## Unconfirmed findings", ""]
-        for f in by_v["inconclusive"]:
-            o += finding_md(f, req_text)
+    if unconf:
+        o += ["## Unconfirmed issues", ""]
+        for f, others, _ in unconf:
+            o += finding_md(f, req_text, others)
     if by_v["refuted"]:
         o += ["## Refuted by the verifier", ""] + [f"- {f['id']} — {f['title']}: {f['verification']['attempted'][:300]}"
                                                   for f in by_v["refuted"]] + [""]
@@ -131,7 +182,6 @@ def main():
 
     # What to ask: first the open questions about the deployment (gaps), each with the requirements that
     # depend on it; then remaining per-requirement requests.
-    gaps_by_id = {g["id"]: g for g in arch["gaps"]}
     by_gap, per_item = collections.defaultdict(list), []
     for e in cov["by_requirement"]:
         if e["status"] != "NEEDS_EVIDENCE":

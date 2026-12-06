@@ -287,15 +287,14 @@ def _schemas():
     return docs, reg
 
 
-def def_errors(schema_name, def_name, obj, drop_rule=None):
-    """Validate obj against $defs/<def_name> of a schema. drop_rule: substring of an allOf rule to drop."""
+def def_errors(schema_name, def_name, obj, optional=()):
+    """Validate obj against $defs/<def_name> of a schema. optional: required properties to treat as optional."""
     import copy
     docs, reg = _schemas()
     sch = docs[schema_name]
     d = copy.deepcopy(sch["$defs"][def_name])
-    if drop_rule:
-        d["allOf"] = [r for r in d.get("allOf", []) if drop_rule not in json.dumps(r)]
-        d["required"] = [r for r in d.get("required", []) if r != "verification"]
+    if optional:
+        d["required"] = [r for r in d.get("required", []) if r not in optional]
     wrapper = dict(d, **{"$schema": sch["$schema"], "$id": sch["$id"]})
     wrapper["$defs"] = sch.get("$defs", {})
     v = Draft202012Validator(wrapper, registry=reg)
@@ -368,18 +367,13 @@ def check_location(loc, target, label):
     return []
 
 
-def cvss_score(vector):
-    try:
-        from cvss import CVSS4
-    except ImportError:
-        return None
-    return float(CVSS4(vector).base_score)
-
-
-def check_finding(f, ck_refs, aids, target, pre_verification):
+def check_finding(f, ck, arch, target, pre_verification):
+    sys.path.insert(0, HERE)
+    import severity
+    ck_refs, aids = checklist_refs(ck), arch_ids(arch)
     label = f.get("id", "?")
     errs = [f"{label}/{e}" for e in def_errors("finding.schema.json", "finding", f,
-                                               drop_rule="duplicate_of" if pre_verification else None)]
+                                               optional=("verification",) if pre_verification else ())]
     if errs:
         return errs
     for r in f["requirement_refs"]:
@@ -401,11 +395,18 @@ def check_finding(f, ck_refs, aids, target, pre_verification):
     for i, loc in enumerate(f.get("affected_locations", [])):
         errs += check_location(loc, target, f"{label}.affected_locations[{i}]")
     errs += check_evidence_locations(f, target, label)
-    sc = cvss_score(f["severity"]["vector"])
-    if sc is not None and abs(sc - f["severity"]["score"]) > 0.05:
-        errs.append(f"{label}.severity.score {f['severity']['score']} != {sc} computed from vector")
+    exp = severity.expected(f, ck, arch)
+    if "score" in exp and abs(exp["score"] - f["severity"]["score"]) > 0.05:
+        errs.append(f"{label}.severity.score {f['severity']['score']} != {exp['score']} computed from vector")
+    if "priority" in exp and exp["priority"] != f["severity"]["priority"]:
+        errs.append(f"{label}.severity.priority {f['severity']['priority']} != {exp['priority']} "
+                    f"(level of refs × data asset sensitivity, tools/severity.py)")
+    for c in f.get("verification", {}).get("corrections", []):
+        if c["field"] == "requirement_refs" and c["to"] and c["to"][0] != c["from"][0]:
+            errs.append(f"{label}: correction changes the primary requirement ({c['from'][0]} -> {c['to'][0]}); "
+                        f"a different root cause is a new finding")
     pr = f.get("probabilistic")
-    if pr:
+    if pr and f["severity"]["basis"] == "cvss":
         if pr["successes"] > pr["attempts"]:
             errs.append(f"{label}.probabilistic: successes > attempts")
         at = "AT:N" if pr["retry_cost"] == "cheap_unobserved" else "AT:P"
@@ -440,7 +441,7 @@ def check_entry(e, item, hyps, label):
     return errs
 
 
-BATCH_KEYS = {"batch", "checker", "entries", "findings", "hypotheses", "note"}
+BATCH_KEYS = {"batch", "checker", "check_ids", "entries", "findings", "hypotheses", "trigger_fixes", "note"}
 
 
 def check_batch(b, ck, arch, target):
@@ -449,7 +450,11 @@ def check_batch(b, ck, arch, target):
     if errs:
         return errs
     keys = set(b["batch"].split("+"))
-    items = {i["check_id"]: i for i in ck["items"] if i["batch"] in keys and i["applicability"] == "applicable"}
+    items = {i["check_id"]: i for i in ck["items"] if i["batch"] in keys and i["applicability"] == "applicable"
+             and ("check_ids" not in b or i["check_id"] in b["check_ids"])}
+    unknown = set(b.get("check_ids", [])) - set(items)
+    if unknown:
+        errs.append(f"batch: check_ids not applicable items of these batch keys: {sorted(unknown)}")
     if not items:
         return [f"batch {b['batch']}: no applicable checklist items with these batch keys"]
     aids, refs = arch_ids(arch), checklist_refs(ck)
@@ -463,6 +468,9 @@ def check_batch(b, ck, arch, target):
     fids = [f.get("id") for f in b["findings"]]
     if len(fids) != len(set(fids)):
         errs.append("duplicate finding ids in batch")
+    dk = [f.get("dedup_key") for f in b["findings"]]
+    errs += [f"dedup_key {k} used by more than one finding: make the source part unique (e.g. append #2)"
+             for k in sorted({k for k in dk if dk.count(k) > 1})]
     referenced = set()
     for e in b["entries"]:
         if e["check_id"] not in items:
@@ -481,7 +489,7 @@ def check_batch(b, ck, arch, target):
                 errs.append(f"{e['check_id']}.elements_examined: unknown {x}")
         errs += check_evidence_locations(e, target, e["check_id"])
     for f in b["findings"]:
-        errs += check_finding(f, refs, aids, target, pre_verification=True)
+        errs += check_finding(f, ck, arch, target, pre_verification=True)
         if f.get("found_by") != b["checker"]:
             errs.append(f"{f.get('id')}: found_by != batch checker")
         own = owner_map(ck)
@@ -505,25 +513,22 @@ def check_findings(fs, ck, arch, target, pre_verification=False):
         for h in fs.get("hypotheses", []):
             errs += [f"{h.get('id', '?')}/{x}" for x in hypothesis_errors(h)]
     sys.path.insert(0, HERE)
-    from assemble import overlap, compatible
-    live = [f for f in fs["findings"] if not f.get("duplicate_of")
-            and f.get("verification", {}).get("verdict") != "refuted"]
-    for i, a in enumerate(live):
-        for b2 in live[i + 1:]:
-            if overlap(a["primary_location"], b2["primary_location"]) and compatible(a["cwe"], b2["cwe"]):
-                errs.append(f"{a['id']} and {b2['id']} overlap with compatible CWEs but were not merged")
-    aids, refs = arch_ids(arch), checklist_refs(ck)
+    import clusters
     ids = {f["id"]: f for f in fs["findings"]}
     if len(ids) != len(fs["findings"]):
         errs.append("duplicate finding ids")
+    if all("cluster" in f for f in fs["findings"]):
+        cl, cerrs = clusters.compute(fs["findings"], fs.get("cluster_decisions", []))
+        errs += cerrs
+        errs += [f"{f['id']}: cluster {f['cluster']} != {cl.get(f['id'])} recomputed from the rule and cluster_decisions"
+                 for f in fs["findings"] if not cerrs and cl.get(f["id"]) != f["cluster"]]
+    else:
+        errs.append("findings without cluster (run assemble.py)")
+    for p in fs.get("pass_checks", []):
+        if p["outcome"] == "challenged" and not p.get("evidence"):
+            errs.append(f"pass check {p['check_id']}: challenged without evidence")
     for f in fs["findings"]:
-        errs += check_finding(f, refs, aids, target, pre_verification)
-        d = f.get("duplicate_of")
-        if d:
-            if d not in ids:
-                errs.append(f"{f['id']}.duplicate_of: unknown {d}")
-            elif ids[d].get("duplicate_of"):
-                errs.append(f"{f['id']}.duplicate_of points to a duplicate ({d})")
+        errs += check_finding(f, ck, arch, target, pre_verification)
         v = f.get("verification")
         if v and v["verifier"] == f["found_by"]:
             errs.append(f"{f['id']}: verifier == found_by")
@@ -531,14 +536,6 @@ def check_findings(fs, ck, arch, target, pre_verification=False):
         if fs["run"][k] != arch["run"][k]:
             errs.append(f"run.{k} differs from architecture.json")
     return errs
-
-
-def kept(fs, fid):
-    ids = {f["id"]: f for f in fs["findings"]}
-    f = ids.get(fid)
-    while f and f.get("duplicate_of"):
-        f = ids.get(f["duplicate_of"])
-    return f
 
 
 def arch_elements_for_coverage(arch):
@@ -564,7 +561,7 @@ def check_coverage(cov, ck_raw, fs, arch):
     for cid in sorted(set(got) - set(items)):
         errs.append(f"{cid}: entry outside the checklist")
     hyps = fs.get("hypotheses", [])
-    fids = {f["id"] for f in fs["findings"]}
+    fids = {f["id"]: f for f in fs["findings"]}
     in_fail, in_ne = set(), set()
     for cid, e in got.items():
         if cid not in items:
@@ -582,24 +579,32 @@ def check_coverage(cov, ck_raw, fs, arch):
             if fid not in fids:
                 errs.append(f"{cid}: unknown finding {fid}")
             elif e["status"] == "FAIL":
-                k = kept(fs, fid)
-                if k and cid not in {own.get(r) for r in k["requirement_refs"]}:
+                k = fids[fid]
+                if cid not in {own.get(r) for r in k["requirement_refs"]}:
                     errs.append(f"{cid}: FAIL cites {fid}, whose requirement_refs do not include this check")
-        verdicts = [(kept(fs, fid) or {}).get("verification", {}).get("verdict") for fid in e.get("finding_ids", [])]
+        verdicts = [fids.get(fid, {}).get("verification", {}).get("verdict") for fid in e.get("finding_ids", [])]
         if e["status"] == "FAIL":
             if "confirmed" not in verdicts:
                 errs.append(f"{cid}: FAIL without a confirmed finding")
-            in_fail.update(kept(fs, x)["id"] for x in e.get("finding_ids", []) if kept(fs, x))
+            in_fail.update(x for x in e.get("finding_ids", []) if x in fids)
         if e["status"] == "NEEDS_EVIDENCE":
-            in_ne.update(kept(fs, x)["id"] for x in e.get("finding_ids", []) if kept(fs, x))
+            in_ne.update(x for x in e.get("finding_ids", []) if x in fids)
     for f in fs["findings"]:
-        if f.get("duplicate_of") or "out_of_checklist" in f:
+        if "verification" not in f:
+            errs.append(f"{f['id']}: not verified")
             continue
-        v = f.get("verification", {}).get("verdict")
+        if "out_of_checklist" in f:
+            continue
+        v = f["verification"]["verdict"]
         if v == "confirmed" and f["id"] not in in_fail:
             errs.append(f"{f['id']}: confirmed but not referenced by any FAIL")
         if v == "inconclusive" and f["id"] not in in_fail | in_ne:
-            errs.append(f"{f['id']}: inconclusive but not referenced by FAIL or NEEDS_EVIDENCE")
+            owners = [i for i in ck["items"] if set(f["requirement_refs"]) & ({i["check_id"]} | set(i["merged_ids"]))]
+            considered = owners and all(got.get(i["check_id"], {}).get("status") == "NA" and f["id"] in
+                                        i.get("na_review", {}).get("findings_considered", []) for i in owners)
+            if not considered:
+                errs.append(f"{f['id']}: inconclusive but not referenced by FAIL or NEEDS_EVIDENCE "
+                            f"(nor considered by the N/A review of every item it cites)")
         if v == "confirmed":
             for r in f["requirement_refs"]:
                 owner = next((i for i in ck["items"] if r == i["check_id"] or r in i["merged_ids"]), None)
@@ -638,6 +643,10 @@ def check_coverage(cov, ck_raw, fs, arch):
     for s, n in counts.items():
         if cov["summary"][s] != n:
             errs.append(f"summary.{s} = {cov['summary'][s]}, recomputed {n}")
+    pc = fs.get("pass_checks", [])
+    want_pc = {"sampled": len(pc), "challenged": sum(1 for p in pc if p["outcome"] == "challenged")}
+    if cov["summary"].get("pass_spot_check", want_pc) != want_pc:
+        errs.append(f"summary.pass_spot_check {cov['summary']['pass_spot_check']} != {want_pc}")
     if cov["summary"]["total"] != len(got):
         errs.append("summary.total mismatch")
     complete = not errs and all(u["accepted"] for u in unc.values()) and counts["NOT_CHECKED"] == 0

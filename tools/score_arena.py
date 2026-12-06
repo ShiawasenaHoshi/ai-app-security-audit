@@ -4,9 +4,10 @@ so results are comparable with the arena's other arms.
 
 Usage: score_arena.py <findings.json> <arena_root> <target_id> --out <file outside the run dir>
 
-Scores kept (non-duplicate) findings in six variants: verdicts {confirmed | confirmed+inconclusive}
+Scores one finding per cluster (its lead: tools/clusters.py) in six variants: verdicts {confirmed | confirmed+inconclusive}
 × locations {primary | primary+affected (both ends) | primary+affected+path steps}. The arena's other
 arms get credit for trace lines too, so 'path' is the closest comparison; 'primary' the strictest.
+'affected' and 'path' also include the locations of the cluster's other members.
 Run it only after the re-check loop is finished: the output names ground-truth IDs.
 """
 import argparse
@@ -16,18 +17,25 @@ import sys
 
 import yaml
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clusters import lead  # noqa: E402
+
 
 def to_items(fs, verdicts, mode):
-    out = []
+    out, by_cl = [], {}
     for f in fs["findings"]:
-        if f.get("duplicate_of") or f.get("verification", {}).get("verdict") not in verdicts:
-            continue
+        if f.get("verification", {}).get("verdict") in verdicts:
+            by_cl.setdefault(f["cluster"], []).append(f)
+    for members in by_cl.values():
+        f = lead(members)
+        others = [m for m in members if m is not f]
         locs = []
         if mode in ("affected", "path"):
-            for l in f.get("affected_locations", []):
+            for l in f.get("affected_locations", []) + [x for m in others for x in
+                                                         [m["primary_location"]] + m.get("affected_locations", [])]:
                 locs += [{"file": l["path"], "line": l["line_start"]}, {"file": l["path"], "line": l["line_end"]}]
         if mode == "path":
-            for st in f.get("path", []):
+            for st in [st for m in [f] + others for st in m.get("path", [])]:
                 for e in st["evidence"]:
                     if e.get("kind") == "code":
                         locs.append({"file": e["path"], "line": e["line_start"]})
@@ -35,7 +43,7 @@ def to_items(fs, verdicts, mode):
                     "file": f["primary_location"]["path"],
                     "lines": [f["primary_location"]["line_start"], f["primary_location"]["line_end"]],
                     "function": None, "cwe": f["cwe"][0], "mechanism": f["description"],
-                    "severity": f["severity"]["score"],
+                    "severity": f["severity"].get("score", 0.0),
                     "confidence": "high" if f["verification"]["verdict"] == "confirmed" else "medium",
                     "locations": locs, "requirement": f["requirement_refs"][0]})
     return out

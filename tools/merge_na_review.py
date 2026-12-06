@@ -7,9 +7,10 @@ Rules (docs/formats.md §3):
   - every N/A item of the checklist must be reviewed exactly once; no reviews for other items;
   - upheld → stays N/A, review attached (must contain absence evidence — enforced by the schema);
   - refuted → applicability becomes 'applicable', review attached;
-  - the reviewer must differ from the proposer of a checker-sourced N/A.
-Architecture fixes suggested in by_trigger are printed to stderr; apply them to
-architecture.json and rebuild with build_checklist.py --previous <merged checklist>.
+  - the reviewer must differ from the proposer of a checker-sourced N/A;
+  - findings listed in na_findings_to_consider must appear in the review's findings_considered.
+Trigger fixes (trigger_fixes) are listed on stderr; apply them with apply_trigger_fixes.py and
+rebuild with build_checklist.py --previous <merged checklist>.
 The merged checklist is then validated with validate.py checklist.
 """
 import json
@@ -39,12 +40,16 @@ def main():
         it = na[cid]
         if it.get("na_proposed_by") and it["na_proposed_by"] == r.get("reviewer"):
             errs.append(f"{cid}: reviewer is the proposer")
+        need = set(it.get("na_findings_to_consider", [])) - set(r.get("findings_considered", []))
+        if need:
+            errs.append(f"{cid}: review must consider findings {sorted(need)} (findings_considered)")
+        it.pop("na_findings_to_consider", None)
         it["na_review"] = r
         if r["outcome"] == "refuted":
             it["applicability"] = "applicable"
-    for t in rv.get("by_trigger", []):
-        if t.get("architecture_fix"):
-            print(f"architecture fix suggested for {t['trigger']} ({t['verdict']}): {t['architecture_fix']}", file=sys.stderr)
+    for t in rv.get("trigger_fixes", []):
+        print(f"trigger fix: {t['trigger']} -> {t['present']} ({t['why'][:120]}); apply with apply_trigger_fixes.py",
+              file=sys.stderr)
     if errs:
         print("\n".join(errs), file=sys.stderr)
         sys.exit(1)

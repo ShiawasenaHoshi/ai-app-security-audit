@@ -77,6 +77,178 @@
           }
         }
       }
+    },
+    "cluster_decisions": {
+      "type": "array",
+      "description": "Join/split decisions on clusters, by an agent, a verifier or a human; keyed by found_by + dedup_key (stable across assemblies). Applied on every assembly after the automatic rule.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "op",
+          "by",
+          "why"
+        ],
+        "properties": {
+          "op": {
+            "enum": [
+              "join",
+              "apart",
+              "split"
+            ]
+          },
+          "a": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "found_by",
+              "dedup_key"
+            ],
+            "properties": {
+              "found_by": {
+                "$ref": "common.schema.json#/$defs/actor"
+              },
+              "dedup_key": {
+                "type": "string"
+              }
+            }
+          },
+          "b": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "found_by",
+              "dedup_key"
+            ],
+            "properties": {
+              "found_by": {
+                "$ref": "common.schema.json#/$defs/actor"
+              },
+              "dedup_key": {
+                "type": "string"
+              }
+            }
+          },
+          "finding": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "found_by",
+              "dedup_key"
+            ],
+            "properties": {
+              "found_by": {
+                "$ref": "common.schema.json#/$defs/actor"
+              },
+              "dedup_key": {
+                "type": "string"
+              }
+            }
+          },
+          "by": {
+            "oneOf": [
+              {
+                "$ref": "common.schema.json#/$defs/actor"
+              },
+              {
+                "type": "string",
+                "pattern": "^human:.+$"
+              }
+            ]
+          },
+          "why": {
+            "type": "string"
+          },
+          "from": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "found_by",
+                "dedup_key"
+              ],
+              "properties": {
+                "found_by": {
+                  "$ref": "common.schema.json#/$defs/actor"
+                },
+                "dedup_key": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "split: the members x was grouped with when the decision was first applied (filled in by the script)."
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "op": {
+                  "enum": [
+                    "join",
+                    "apart"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "a",
+                "b"
+              ]
+            },
+            "else": {
+              "required": [
+                "finding"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "pass_checks": {
+      "type": "array",
+      "description": "Verifier spot-checks of PASS entries (a random sample chosen by tools/plan_verification.py). challenged → the entry is re-queued if it was not re-checked since.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "check_id",
+          "outcome",
+          "entry_checked_by",
+          "verifier",
+          "reason",
+          "round"
+        ],
+        "properties": {
+          "check_id": {
+            "$ref": "common.schema.json#/$defs/requirement_id"
+          },
+          "outcome": {
+            "enum": [
+              "upheld",
+              "challenged"
+            ]
+          },
+          "entry_checked_by": {
+            "$ref": "common.schema.json#/$defs/actor"
+          },
+          "verifier": {
+            "$ref": "common.schema.json#/$defs/actor"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "common.schema.json#/$defs/evidence"
+          },
+          "round": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -102,7 +274,9 @@
         "description",
         "shape",
         "primary_location",
-        "found_by"
+        "found_by",
+        "verification",
+        "impact_reachable"
       ],
       "properties": {
         "id": {
@@ -341,33 +515,68 @@
           }
         },
         "severity": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "cvss_version",
-            "vector",
-            "score",
-            "rationale"
-          ],
-          "properties": {
-            "cvss_version": {
-              "const": "4.0"
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "basis",
+                "cvss_version",
+                "vector",
+                "score",
+                "rationale"
+              ],
+              "properties": {
+                "basis": {
+                  "const": "cvss"
+                },
+                "cvss_version": {
+                  "const": "4.0"
+                },
+                "vector": {
+                  "type": "string",
+                  "pattern": "^CVSS:4\\.0/AV:[NALP]/AC:[LH]/AT:[NP]/PR:[NLH]/UI:[NPA]/VC:[HLN]/VI:[HLN]/VA:[HLN]/SC:[HLN]/SI:[HLN]/SA:[HLN](/.+)?$"
+                },
+                "score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "description": "Computed by the script from the vector; an agent-supplied value that disagrees is an error."
+                },
+                "rationale": {
+                  "type": "string",
+                  "description": "Why each non-obvious metric value was chosen, AT in particular."
+                }
+              }
             },
-            "vector": {
-              "type": "string",
-              "pattern": "^CVSS:4\\.0/AV:[NALP]/AC:[LH]/AT:[NP]/PR:[NLH]/UI:[NPA]/VC:[HLN]/VI:[HLN]/VA:[HLN]/SC:[HLN]/SI:[HLN]/SA:[HLN](/.+)?$"
-            },
-            "score": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 10,
-              "description": "Computed by the script from the vector; an agent-supplied value that disagrees is an error."
-            },
-            "rationale": {
-              "type": "string",
-              "description": "Why each non-obvious metric value was chosen, AT in particular."
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "basis",
+                "priority",
+                "rationale"
+              ],
+              "properties": {
+                "basis": {
+                  "const": "control_gap"
+                },
+                "priority": {
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ],
+                  "description": "Computed by the script from the lowest ASVS/AISVS level among the refs and the most sensitive data asset in impact.data_assets (tools/severity.py); an agent value that disagrees is an error."
+                },
+                "rationale": {
+                  "type": "string",
+                  "description": "Why no consequence is reachable, and what the lost control would have protected."
+                }
+              }
             }
-          }
+          ],
+          "description": "CVSS 4.0 of the reachable consequence (basis cvss) or, for a lost control without a reachable consequence, a priority derived from level and asset (basis control_gap)."
         },
         "repro": {
           "type": "array",
@@ -401,6 +610,41 @@
             },
             "evidence": {
               "$ref": "common.schema.json#/$defs/evidence"
+            },
+            "corrections": {
+              "type": "array",
+              "description": "Fields the verifier corrected (applied by tools/apply_verification.py; old and new values kept). Only these fields may be corrected; a different root cause is a new finding, not a correction.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "field",
+                  "from",
+                  "to"
+                ],
+                "properties": {
+                  "field": {
+                    "enum": [
+                      "primary_location",
+                      "affected_locations",
+                      "cwe",
+                      "requirement_refs",
+                      "severity",
+                      "impact_reachable",
+                      "remediation"
+                    ]
+                  },
+                  "from": {},
+                  "to": {}
+                }
+              }
+            },
+            "corrections_why": {
+              "type": "string"
+            },
+            "split_from_cluster": {
+              "type": "string",
+              "description": "The verifier judged this finding a different bug from the rest of its cluster; why."
             }
           }
         },
@@ -543,10 +787,14 @@
           },
           "description": "Only for requirements above the target level or bugs that fit no requirement. A bug under an N/A item instead refutes that N/A."
         },
-        "duplicate_of": {
+        "cluster": {
           "type": "string",
-          "pattern": "^FND-[0-9]+$",
-          "description": "Set in the merge step. A duplicate carries no verification of its own; finalization and validation follow duplicate_of to the kept finding and use its verdict and refs. If the kept finding is refuted, its duplicates are verified on their own (duplicate_of removed)."
+          "pattern": "^CL-[0-9]+$",
+          "description": "Set by assembly: findings that describe the same root cause share a cluster. Every finding keeps its own refs and gets its own verdict; the report collapses a cluster into one entry. Clusters are recomputed from location/CWE rules plus cluster_decisions on every assembly."
+        },
+        "impact_reachable": {
+          "type": "boolean",
+          "description": "true: an attacker in the architecture can reach a concrete consequence through this weakness (severity basis cvss). false: the requirement is violated (a lost control) but no reachable consequence is shown (severity basis control_gap). A dataflow finding always has a reachable impact. A reachable impact must be shown: attacker and path are required (otherwise it is a control gap)."
         }
       },
       "allOf": [
@@ -725,20 +973,6 @@
         },
         {
           "if": {
-            "not": {
-              "required": [
-                "duplicate_of"
-              ]
-            }
-          },
-          "then": {
-            "required": [
-              "verification"
-            ]
-          }
-        },
-        {
-          "if": {
             "properties": {
               "kind": {
                 "const": "unmapped"
@@ -811,6 +1045,74 @@
                 ]
               }
             }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "impact_reachable": {
+                "const": true
+              }
+            },
+            "required": [
+              "impact_reachable"
+            ]
+          },
+          "then": {
+            "properties": {
+              "severity": {
+                "properties": {
+                  "basis": {
+                    "const": "cvss"
+                  }
+                }
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "severity": {
+                "properties": {
+                  "basis": {
+                    "const": "control_gap"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "dataflow"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "impact_reachable": {
+                "const": true
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "impact_reachable": {
+                "const": true
+              }
+            },
+            "required": [
+              "impact_reachable"
+            ]
+          },
+          "then": {
+            "required": [
+              "attacker",
+              "path"
+            ]
           }
         }
       ]
