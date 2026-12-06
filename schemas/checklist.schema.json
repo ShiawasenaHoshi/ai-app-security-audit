@@ -7,6 +7,7 @@
   "required": [
     "run",
     "built_from",
+    "gaps",
     "items"
   ],
   "additionalProperties": false,
@@ -44,6 +45,34 @@
       "minItems": 1,
       "items": {
         "$ref": "#/$defs/item"
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "description": "Gaps not tied to a trigger: checkers consult them for every item whose focus touches related_elements.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gap",
+          "request",
+          "related_elements"
+        ],
+        "properties": {
+          "gap": {
+            "type": "string",
+            "pattern": "^G-[0-9]+$"
+          },
+          "request": {
+            "type": "string"
+          },
+          "related_elements": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/arch_id"
+            }
+          }
+        }
       }
     }
   },

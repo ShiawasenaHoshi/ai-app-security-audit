@@ -1,0 +1,215 @@
+aisvs_id,relation,asvs_ids,primary,code_verifiable,note
+C1.1.1,AI_ONLY,,AISVS,PARTIAL,Training data minimization for stated purpose has no ASVS analogue; checked via pipeline schema and purpose docs
+C1.1.2,AI_ONLY,,AISVS,PARTIAL,Training-data source inventory with license and provenance has no ASVS analogue.
+C1.1.3,AI_SPECIALIZATION,V11.3.3;V12.3.3,AISVS,PARTIAL,"Integrity and transport protection are generic ASVS crypto, here applied to training datasets; storage config partly in repo."
+C1.1.4,AI_ONLY,,AISVS,PARTIAL,Dataset integrity monitoring is operational and AI-data specific.
+C1.1.5,AI_ONLY,,AISVS,PARTIAL,Dataset watermarking for attribution is AI-specific and not code-visible.
+C1.2.1,AI_SPECIALIZATION,V8.2.1;V8.4.2,AISVS,NO,Access control on labeling platform is generic authorization applied to annotation workflow; lives in external platform.
+C1.2.2,AI_ONLY,,AISVS,YES,Cryptographic integrity of labeling artifacts has no ASVS equivalent.
+C1.2.3,AI_SPECIALIZATION,V14.2.4;V11.7.2,AISVS,YES,"Data protection generic, but redaction in label artifacts is AI-data specific; process evidence needed."
+C1.3.1,AI_ONLY,,AISVS,PARTIAL,Training data poisoning detection is AI-only and a data-pipeline activity.
+C1.3.2,AI_ONLY,,AISVS,YES,Confidence thresholds on auto-generated labels are AI-specific.
+C1.3.3,AI_ONLY,,AISVS,PARTIAL,Bias evaluation of models has no ASVS analogue.
+C1.3.4,AI_ONLY,,AISVS,PARTIAL,Removing disallowed content from training data is AI-specific.
+C1.3.5,AI_ONLY,,AISVS,PARTIAL,Clean-label poisoning defenses are AI-only and need training data/experiments.
+C2.1.1,AI_SPECIALIZATION,V1.1.1;V2.2.1,AISVS,YES,"Canonicalization is ASVS-like, but here before tokenization for LLM inputs; visible in input handling code."
+C2.1.2,AI_SPECIALIZATION,V1.1.1;V1.5.3,AISVS,YES,ASVS covers canonical decoding; AISVS adds LLM encoding smuggling detection and marking.
+C2.1.3,AI_ONLY,,AISVS,PARTIAL,Prompt injection screening has no ASVS counterpart; code shows only that a classifier is wired in.
+C2.1.4,AI_SPECIALIZATION,V2.2.1;V5.2.1,AISVS,YES,"Generic input size validation, but tied to context window with reject-not-truncate rule; checkable in code."
+C2.1.5,AI_SPECIALIZATION,V2.2.1,AISVS,YES,Input allow-list validation exists in ASVS; AISVS adds language-derived character set restriction for LLM inputs.
+C2.1.6,AI_ONLY,,AISVS,PARTIAL,Instruction hierarchy is LLM-specific; code shows message-role structure but not model adherence.
+C2.1.7,AI_ONLY,,AISVS,YES,Escaping reserved model tokens is LLM-specific; verifiable in prompt-building code.
+C2.1.8,AI_ONLY,,AISVS,PARTIAL,Many-shot jailbreak detection is AI-only and behavioral.
+C2.2.1,AI_ONLY,,AISVS,PARTIAL,Content classification thresholds on prompts are AI-specific; code shows only classifier integration.
+C2.2.2,AI_ONLY,,AISVS,NO,Classifier evaluation on unsupported languages needs test runs.
+C2.2.3,AI_SPECIALIZATION,V5.2.2;V5.4.3,AISVS,PARTIAL,File content checks exist in ASVS; adversarial perturbation and steganography checks in media are AI-specific.
+C2.2.4,AI_ONLY,,AISVS,PARTIAL,Cross-modal coordinated attack detection is AI-only and runtime-behavioral.
+C3.1.1,AI_SPECIALIZATION,V15.1.2,AISVS,PARTIAL,"SBOM inventory analog; model registry with origin is AI-specific artifact inventory, often outside app repo."
+C3.1.2,AI_SPECIALIZATION,V15.2.4;V9.1.1,AISVS,PARTIAL,"Signing artifacts similar to supply chain integrity, applied to model files; done in release pipeline."
+C3.1.3,AI_SPECIALIZATION,V15.2.4;V9.1.1,AISVS,PARTIAL,"Signature verification on load is checkable in loader code, but admission control is infrastructure."
+C3.2.1,AI_ONLY,,AISVS,PARTIAL,Pre-deployment safety and output sanitization testing of models is AI-specific and process-based.
+C3.2.2,AI_ONLY,,AISVS,NO,Re-evaluation after quantization is AI-only and process evidence.
+C3.2.3,AI_ONLY,,AISVS,NO,Re-evaluation on provider or version change is AI-specific operational process.
+C3.3.1,AI_ONLY,,AISVS,NO,"Rollout with automated rollback is deployment operations, not ASVS scope."
+C3.3.2,AI_ONLY,,AISVS,NO,Complete model state rollback is operational and AI-specific.
+C3.3.3,AI_ONLY,,AISVS,PARTIAL,Isolated runtime state for parallel model versions is AI-specific; some config visible in deployment manifests.
+C3.4.1,AI_ONLY,,AISVS,PARTIAL,Not sharing AI runtime components across environments; partly visible in IaC and configs.
+C3.4.2,AI_ONLY,,AISVS,PARTIAL,Training versus production isolation is infrastructure and AI-pipeline specific.
+C3.5.1,AI_ONLY,,AISVS,YES,RLHF model versioning and integrity is AI-only and pipeline process.
+C3.5.2,AI_ONLY,,AISVS,PARTIAL,Reward hacking detection is AI-only and runtime.
+C3.5.3,AI_ONLY,,AISVS,YES,Integrity verification between fine-tuning stages is AI-pipeline specific.
+C3.5.4,AI_ONLY,,AISVS,YES,Registering checkpoints as artifacts is AI-pipeline process.
+C4.1.1,AI_SPECIALIZATION,V15.2.5;V13.2.5,AISVS,PARTIAL,Sandboxing is generic hardening; AISVS targets model execution isolation; deployment config only partly visible.
+C4.1.2,AI_SPECIALIZATION,V1.5.2,AISVS,YES,Deserialization allowlist is ASVS V1.5.2; applied to model serialization formats such as pickle
+C4.1.3,AI_ONLY,,AISVS,NO,Workload attestation before model load is infrastructure and AI-specific.
+C4.1.4,AI_SPECIALIZATION,V11.7.1,AISVS,NO,In-use memory protection is ASVS V11.7.1; here applied to model weights in confidential inference
+C4.2.1,AI_ONLY,,AISVS,NO,GPU firmware pinning and attestation is hardware operations.
+C4.2.2,AI_SPECIALIZATION,V11.7.1,AISVS,NO,ASVS has memory encryption in use; AISVS requires TEE for AI workloads; infrastructure evidence.
+C4.2.3,AI_ONLY,,AISVS,NO,GPU hardware attestation is infrastructure-only.
+C4.2.4,AI_ONLY,,AISVS,NO,GPU memory partitioning and sanitization is infrastructure-only.
+C4.2.5,AI_ONLY,,AISVS,NO,Accelerator interconnect restrictions are infrastructure-only.
+C4.3.1,AI_SPECIALIZATION,V12.3.5;V6.8.2,AISVS,PARTIAL,"Service authentication analog; edge AI device authentication to central infra, partly visible in client code."
+C4.3.2,AI_SPECIALIZATION,V15.2.4;V9.1.1,AISVS,PARTIAL,Signature checking is generic integrity; here on-device model packages; loader code shows verification.
+C4.3.3,AI_SPECIALIZATION,V15.2.5,AISVS,PARTIAL,"Isolation of dangerous components per ASVS V15.2.5; applied to inference runtimes process, memory and file access"
+C4.3.4,AI_SPECIALIZATION,V13.3.3;V11.3.3,AISVS,PARTIAL,Key storage in secure hardware is generic; applied to on-device model weights; code shows keystore use.
+C4.3.5,AI_SPECIALIZATION,V13.3.3;V11.3.3,AISVS,PARTIAL,At-rest encryption of packaged models is AI-specific application of crypto controls; partially code-checkable.
+C5.1.1,DUPLICATE,V7.5.3,ASVS,PARTIAL,Same step-up control as ASVS V7.5.3; AISVS only lists which AI operations count as highly sensitive. Both L3.
+C5.1.2,AI_SPECIALIZATION,V10.3.2;V9.2.3,AISVS,PARTIAL,Short-lived scoped tokens are ASVS-like; AISVS extends to AI agents in federated deployments.
+C5.2.1,AI_SPECIALIZATION,V8.2.1;V8.2.2,AISVS,PARTIAL,Default-deny authorization is generic; AISVS names AI resources such as vector collections and embeddings.
+C5.2.2,AI_SPECIALIZATION,V8.2.2;V8.3.3,AISVS,YES,Data-level authorization generic; AISVS adds enforcing end-user context at RAG retrieval stages; visible in code.
+C5.2.3,AI_ONLY,,AISVS,PARTIAL,Retrieve sensitive data via RAG instead of baking into models is AI-specific design choice.
+C5.2.4,AI_SPECIALIZATION,V8.2.2;V15.3.1,AISVS,PARTIAL,Response data filtering by authorization is ASVS-like; AISVS applies to LLM output post-inference.
+C5.2.5,AI_SPECIALIZATION,V8.3.1,AISVS,PARTIAL,Trusted authorization layer in ASVS; AISVS requires PDP isolated from agent environment; architecture-level.
+C5.2.6,AI_SPECIALIZATION,V8.4.2;V13.3.2,AISVS,NO,Least privilege generic; JIT zero standing privilege for AI resources is operational.
+C5.2.7,AI_SPECIALIZATION,V14.1.2;V14.2.4,AISVS,PARTIAL,Data classification exists in ASVS; label propagation to embeddings and caches is AI-specific.
+C5.3.1,AI_SPECIALIZATION,V8.4.1,AISVS,PARTIAL,"Cross-tenant controls exist in ASVS; AISVS adds shared model serving, fine-tuning and embedding isolation."
+C5.3.2,AI_SPECIALIZATION,V8.4.1,AISVS,NO,Tenant isolation generic; hardware-level compute isolation is infrastructure.
+C6.1.1,AI_SPECIALIZATION,V5.4.3,AISVS,PARTIAL,Malware scanning of untrusted files is ASVS V5.4.3; here applied to model files before import
+C6.1.2,AI_SPECIALIZATION,V15.2.4,AISVS,YES,Dependencies from expected repositories analog; here for model weights and datasets; allow-list visible in code.
+C6.1.3,AI_SPECIALIZATION,V15.2.4;V9.1.1,AISVS,PARTIAL,Component integrity analog applied to third-party model artifacts; checksum verification checkable.
+C6.1.4,AI_ONLY,,AISVS,PARTIAL,Behavioral acceptance tests before promotion are AI-specific process.
+C6.2.1,AI_SPECIALIZATION,V15.1.2,AISVS,PARTIAL,"SBOM requirement in ASVS; AI BOM adds datasets, weights and data-origin statements."
+C6.2.2,AI_SPECIALIZATION,V15.1.2,AISVS,PARTIAL,Signing of AI BOM extends SBOM maintenance; release pipeline evidence.
+C6.2.3,AI_SPECIALIZATION,V15.1.2,AISVS,YES,Build gate on SBOM completeness; AI BOM specific; verifiable in CI config.
+C7.1.1,AI_SPECIALIZATION,V2.2.1;V1.3.3,AISVS,YES,Schema validation of untrusted data is ASVS-like; AISVS treats model output as untrusted and requires schema rejection.
+C7.1.2,AI_SPECIALIZATION,V2.3.2;V15.2.2,AISVS,YES,Resource limits are generic; here output length and termination bounds on model generation.
+C7.1.3,AI_SPECIALIZATION,V16.5.3,AISVS,YES,Fail-closed behavior per ASVS V16.5.3; applied when AI refuses or returns unreadable output
+C7.2.1,AI_ONLY,,AISVS,PARTIAL,"Confidence estimation of answers is AI-only; code shows method presence, not quality."
+C7.2.2,AI_ONLY,,AISVS,YES,Blocking or fallback below confidence threshold is AI-specific; threshold logic visible in code.
+C7.2.3,AI_ONLY,,AISVS,PARTIAL,Extra verification for high-risk responses is AI-specific; policy classification only partly visible.
+C7.3.1,AI_ONLY,,AISVS,PARTIAL,Harmful-content classifier on responses is AI-specific; code shows integration only.
+C7.3.2,AI_ONLY,,AISVS,PARTIAL,System prompt and backend data leak filters are AI-specific; effectiveness needs testing.
+C7.3.3,AI_SPECIALIZATION,V1.3.6;V13.2.4,AISVS,YES,SSRF and outbound allow-list exist in ASVS; AISVS adds model output triggering requests such as markdown image exfil.
+C7.3.4,AI_ONLY,,AISVS,PARTIAL,Detection of homoglyph and hidden content in model output is AI-specific
+C7.4.1,AI_ONLY,,AISVS,YES,RAG source attribution is AI-specific and visible in response construction code.
+C7.4.2,AI_ONLY,,AISVS,YES,Attributions from retrieval metadata rather than model text; AI-specific and code-checkable.
+C7.4.3,AI_ONLY,,AISVS,PARTIAL,"Claim-to-chunk traceability is AI-specific; mechanism visible, correctness needs evaluation."
+C7.4.4,AI_ONLY,,AISVS,PARTIAL,Media watermarking is AI-specific; code shows watermark step only.
+C8.1.1,AI_SPECIALIZATION,V8.4.1,AISVS,YES,Cross-tenant isolation in ASVS; AISVS adds vector ID and namespace uniqueness; checkable in index code.
+C8.1.2,AI_ONLY,,AISVS,PARTIAL,Immutable metadata tags in vector stores are AI-specific; often store configuration.
+C8.1.3,AI_SPECIALIZATION,V8.2.2;V8.3.3,AISVS,YES,Data-level access scoping is ASVS-like; AISVS applies to retrieval query scope constraints.
+C8.2.1,AI_SPECIALIZATION,V14.2.6;V11.7.2,AISVS,YES,Data minimization and masking exist in ASVS; here before embedding; checkable in ingestion code.
+C8.2.2,AI_ONLY,,AISVS,PARTIAL,Anomalous vector quarantine is AI-specific and data-operational.
+C8.2.3,AI_ONLY,,AISVS,YES,Agent memory write validation is agent-specific; verifiable in memory write paths.
+C8.2.4,AI_ONLY,,AISVS,PARTIAL,Retrieval-manipulation content detection is AI-only; effectiveness not code-visible.
+C8.2.5,AI_ONLY,,AISVS,PARTIAL,"Contradiction checks on memory writes are AI-specific; mechanism visible, quality not."
+C8.3.1,AI_SPECIALIZATION,V14.2.7,AISVS,YES,Retention handling exists in ASVS; AISVS requires expired vectors excluded from retrieval; code-checkable.
+C8.3.2,AI_ONLY,,AISVS,YES,Memory reset capability for agents is AI-specific and visible in code.
+C8.3.3,AI_ONLY,,AISVS,PARTIAL,Quarantined content retained but excluded from retrieval is AI-specific; index filter visible.
+C9.1.1,AI_SPECIALIZATION,V2.4.1;V15.2.2,AISVS,YES,Anti-DoS and resource limits generic; AISVS requires per-tool quotas enforced by agent runtime.
+C9.1.2,AI_SPECIALIZATION,V2.3.2;V2.4.1,AISVS,YES,"Business limits in ASVS; AISVS adds agent recursion, token and spend budgets in runtime."
+C9.1.3,AI_ONLY,,AISVS,PARTIAL,"Swarm-wide kill-switch is agent-specific; code shows mechanism, operation needs testing."
+C9.2.1,AI_SPECIALIZATION,V2.3.5,AISVS,YES,ASVS needs multi-user approval for high-value flows; AISVS requires runtime human approval of agent actions.
+C9.2.2,AI_ONLY,,AISVS,YES,Approval UI showing complete canonical parameters is agent-specific; checkable in approval rendering code.
+C9.2.3,AI_ONLY,,AISVS,YES,Reversibility classification of agent actions is AI-specific; visible in tool metadata.
+C9.2.4,AI_ONLY,,AISVS,YES,Runtime enforcement by reversibility class is agent-specific; checkable in policy code.
+C9.2.5,AI_ONLY,,AISVS,YES,Restricting agent self-modification is AI-specific; boundaries verifiable in runtime code.
+C9.2.6,AI_ONLY,,AISVS,PARTIAL,"AI-augmented risk review additive to deterministic gate; code shows layering, not effectiveness."
+C9.2.7,AI_ONLY,,AISVS,PARTIAL,Hardening AI reviewer against prompt injection; effectiveness needs adversarial testing.
+C9.2.8,AI_SPECIALIZATION,V4.1.5;V2.3.5,AISVS,YES,Signatures and approvals exist in ASVS; AISVS adds binding to action parameters and single-use nonce.
+C9.2.9,AI_SPECIALIZATION,V13.3.3;V13.3.2,AISVS,YES,Isolated key handling in ASVS; AISVS requires approval signing keys unreachable by agent runtime.
+C9.2.10,AI_ONLY,,AISVS,YES,Chain-level highest reversibility class enforcement is agent-specific; verifiable in policy code.
+C9.2.11,AI_ONLY,,AISVS,YES,Blocking execution beyond approved chain is agent-specific; verifiable in runtime code.
+C9.3.1,AI_SPECIALIZATION,V15.2.5;V13.2.5,AISVS,PARTIAL,Sandboxing generic; AISVS requires per-tool least-privilege isolation from model; code plus deployment config.
+C9.3.2,AI_SPECIALIZATION,V2.2.1;V1.3.3,AISVS,YES,Input validation in ASVS; AISVS treats tool outputs as untrusted and requires schema validation.
+C9.3.3,AI_ONLY,,AISVS,YES,Tool manifests declaring privileges and limits are agent-specific; visible in repo.
+C9.3.4,AI_ONLY,,AISVS,YES,Runtime enforcement of manifest declarations is agent-specific; checkable in runtime code.
+C9.3.5,AI_ONLY,,AISVS,PARTIAL,Isolating untrusted-data processing from tool calling is AI architecture; checkable by design review.
+C9.3.6,AI_ONLY,,AISVS,PARTIAL,Architectural separation of untrusted tool outputs from agent operations; design-level.
+C9.3.7,AI_SPECIALIZATION,V13.2.4;V15.2.4,AISVS,YES,Outbound allow-list and repository trust in ASVS; AISVS adds resources named in model output before install or invoke.
+C9.3.8,AI_ONLY,,AISVS,PARTIAL,"Automatic containment on policy violation is agent-specific; mechanism visible, effectiveness runtime."
+C9.3.9,AI_SPECIALIZATION,V8.4.1,AISVS,PARTIAL,Tenant isolation in ASVS; AISVS adds isolation on agent-writable state such as object names in services.
+C9.4.1,AI_SPECIALIZATION,V12.3.5;V13.2.3,AISVS,PARTIAL,Service authentication in ASVS; AISVS requires unique cryptographic identity per agent instance.
+C9.4.2,AI_ONLY,,AISVS,PARTIAL,Non-repudiable binding of agent actions to chain steps is agent-specific.
+C9.4.3,AI_SPECIALIZATION,V13.3.4,AISVS,PARTIAL,Secret rotation exists in ASVS; AISVS applies to agent identity credentials; schedule may be config.
+C9.4.4,AI_ONLY,,AISVS,YES,Integrity protection of persisted agent state has no ASVS analogue
+C9.5.1,AI_SPECIALIZATION,V8.2.1;V8.2.2,AISVS,YES,Function-level authorization in ASVS; AISVS adds tool and parameter-value policy for agents.
+C9.5.2,AI_SPECIALIZATION,V10.3.2;V8.3.3,AISVS,YES,Delegated authorization and scoped tokens exist in ASVS; AISVS adds agent-on-behalf propagation at every call.
+C9.5.3,AI_SPECIALIZATION,V8.3.1,AISVS,YES,ASVS demands trusted-layer authorization; AISVS explicitly forbids model-made access decisions.
+C9.5.4,AI_SPECIALIZATION,V13.3.1;V13.3.2,AISVS,YES,Secrets management in ASVS; AISVS adds keeping secrets out of model context and tool parameters.
+C9.5.5,AI_SPECIALIZATION,V8.2.1,AISVS,YES,Function-level authorization per ASVS V8.2.1; applied to delegation between agents
+C9.5.6,AI_SPECIALIZATION,V8.3.2,AISVS,YES,Immediate application of authorization changes in ASVS; AISVS adds per-action re-evaluation in long-running agent sessions.
+C9.5.7,AI_SPECIALIZATION,V10.3.2,AISVS,YES,Delegated claims enforcement per ASVS V10.3.2; applied to agent delegation never exceeding delegator authority
+C9.6.1,AI_ONLY,,AISVS,PARTIAL,Manual kill-switch for inference is AI operational control; code shows hook only.
+C9.6.2,AI_ONLY,,AISVS,YES,Fail-closed on approval timeout is agent-specific; verifiable in code.
+C9.6.3,AI_ONLY,,AISVS,NO,Out-of-band kill-switch channel is architecture and operations.
+C10.1.1,AI_SPECIALIZATION,V15.2.4;V15.1.2,AISVS,PARTIAL,Component sourcing and integrity in ASVS; AISVS applies to MCP components; pinning visible in repo.
+C10.1.2,AI_SPECIALIZATION,V13.2.4,AISVS,YES,Allow-list of external systems in ASVS; AISVS applies to MCP servers; config checkable.
+C10.1.3,AI_SPECIALIZATION,V15.2.5;V13.2.5,AISVS,PARTIAL,Sandboxing generic; AISVS covers locally launched MCP servers; launch config in repo.
+C10.2.1,AI_SPECIALIZATION,V10.3.1;V7.2.1,AISVS,YES,Resource-server token validation in ASVS; AISVS applies to MCP servers and bars reliance on transport alone.
+C10.2.2,DUPLICATE,V9.2.1;V9.2.3;V10.3.1;V10.3.2,ASVS,YES,"Same token claim checks as ASVS. Level gap: AISVS L1 vs ASVS audience L2, so audit pulls these ASVS IDs in at L1."
+C10.2.3,AI_SPECIALIZATION,V10.3.5;V13.3.2,AISVS,YES,Not persisting tokens is MCP resource server specific; related ASVS token handling controls.
+C10.2.4,AI_SPECIALIZATION,V8.2.1;V8.2.2,AISVS,YES,Function-level authorization in ASVS; AISVS adds tools/list filtering and per-context stable lists.
+C10.2.5,AI_SPECIALIZATION,V8.2.1;V8.2.2;V10.3.2,AISVS,YES,Authorization generic; AISVS adds per-invocation check of tool and argument values.
+C10.2.6,REMOVED,,NONE,NO,Requirement removed in AISVS 1.01.
+C10.2.7,AI_SPECIALIZATION,V10.3.1;V9.2.3,AISVS,YES,ASVS audience restriction on tokens; AISVS adds explicit no token passthrough to downstream APIs.
+C10.2.8,AI_SPECIALIZATION,V9.1.1;V11.3.3,AISVS,YES,Integrity of tokens/data in ASVS; AISVS applies to MCP requestState; HMAC check visible in code.
+C10.2.9,AI_SPECIALIZATION,V10.2.2;V10.1.2,AISVS,YES,OAuth client multi-AS mix-up defense in ASVS; AISVS binds persisted client credentials to issuing AS.
+C10.2.10,AI_SPECIALIZATION,V6.8.3;V10.4.2,AISVS,YES,Single-use semantics exist in ASVS for assertions and codes; AISVS applies to MCP requestState.
+C10.3.1,AI_SPECIALIZATION,V12.2.1;V12.3.1,AISVS,YES,TLS requirements in ASVS; AISVS adds authenticated streamable HTTP for MCP remote services.
+C10.3.2,AI_ONLY,,AISVS,PARTIAL,Restricting stdio transport to controlled local environments is MCP-specific; config partly visible.
+C10.3.3,AI_SPECIALIZATION,V4.4.2;V3.4.2,AISVS,YES,Origin checks exist in ASVS for WebSocket and CORS; AISVS adds independent Host check against DNS rebinding in MCP.
+C10.3.4,AI_ONLY,,AISVS,YES,Minimum MCP protocol version and no downgrade is MCP-specific; checkable in client code.
+C10.3.5,DUPLICATE,V10.3.5,ASVS,YES,Same control as ASVS V10.3.5 (sender-constrained tokens at resource server); MCP server is the resource server. Same level L3.
+C10.3.6,AI_SPECIALIZATION,V4.1.3,AISVS,YES,Intermediary-set headers per ASVS V4.1.3; AISVS requires validating headers and body for mirrored MCP headers
+C10.4.1,AI_SPECIALIZATION,V2.2.1;V1.3.3,AISVS,YES,Validation of untrusted data in ASVS; AISVS validates MCP responses before model context injection.
+C10.4.2,AI_ONLY,,AISVS,PARTIAL,"Indirect prompt injection screening of MCP responses is AI-specific; mechanism visible, effectiveness not."
+C10.4.3,AI_SPECIALIZATION,V2.2.1;V15.3.3,AISVS,YES,Input validation and mass assignment limits in ASVS; AISVS adds rejecting unknown or oversized MCP parameters.
+C10.4.4,AI_SPECIALIZATION,V2.2.1;V4.3.1,AISVS,YES,Strict input validation in ASVS; AISVS applies it to all MCP servers; checkable in schemas.
+C10.4.5,AI_SPECIALIZATION,V5.2.1;V4.3.1,AISVS,YES,Size limits in ASVS for files and queries; AISVS applies payload limits to MCP transports.
+C10.4.6,AI_SPECIALIZATION,V4.1.5;V9.2.1,AISVS,YES,Per-message signatures in ASVS; AISVS adds signed tool responses with nonce and timestamp against replay.
+C10.4.7,AI_SPECIALIZATION,V10.7.1,AISVS,YES,User consent exists in ASVS for OAuth; AISVS adds consent and cancel on local MCP server installation; client UI code.
+C10.4.8,AI_ONLY,,AISVS,YES,Tool definition pinning and re-approval on change (rug pull) is MCP-specific; verifiable in client code.
+C10.4.9,AI_SPECIALIZATION,V10.7.1;V10.4.1,AISVS,YES,OAuth consent and client isolation in ASVS; AISVS addresses confused deputy in shared-client MCP proxies.
+C10.4.10,AI_ONLY,,AISVS,YES,Binding MCP consent to the approved endpoint and re-approval on change is AI-specific
+C10.4.11,AI_ONLY,,AISVS,YES,Handling invalid mirrored-header annotations in tool definitions is MCP-specific; checkable in client code.
+C10.4.12,AI_SPECIALIZATION,V4.1.3,AISVS,YES,Intermediary header trust (V4.1.3) applied to MCP mirrored headers; mismatch lets clients bypass intermediary policy.
+C10.4.13,AI_SPECIALIZATION,V1.3.12;V15.2.2,AISVS,YES,DoS resource bounds in ASVS; AISVS applies bounds to schema validation depth and time.
+C10.4.14,AI_SPECIALIZATION,V1.3.6;V13.2.4,AISVS,YES,SSRF protection in ASVS; AISVS targets automatic JSON Schema $ref network dereferencing.
+C10.4.15,AI_SPECIALIZATION,V16.5.3;V2.2.1,AISVS,YES,Fail-secure handling in ASVS; AISVS specifies rejecting schemas with unresolved external $ref.
+C10.4.16,AI_SPECIALIZATION,V14.2.2;V14.2.5,AISVS,YES,Cache control for sensitive data in ASVS; AISVS adds private cache scope per authorization context in MCP.
+C10.4.17,AI_SPECIALIZATION,V14.2.2;V14.3.2,AISVS,YES,Anti-caching for sensitive data in ASVS; AISVS marks MCP user-specific results with private cache scope.
+C10.4.18,AI_ONLY,,AISVS,PARTIAL,Restricting form-mode elicitation for secrets and same-user URL flows is MCP-specific
+C10.4.19,AI_SPECIALIZATION,V14.2.1,AISVS,YES,ASVS forbids sensitive data in URLs; AISVS applies to MCP URL-mode elicitation and pre-authenticated URLs.
+C10.4.20,AI_SPECIALIZATION,V3.7.3;V10.7.1,AISVS,YES,ASVS notifies on external redirects and requires consent; AISVS adds full URL display and no prefetch for MCP elicitation.
+C10.4.21,AI_ONLY,,AISVS,PARTIAL,Isolating elicitation page from client and model is MCP-specific; client UI design review.
+C11.1.1,AI_ONLY,,AISVS,NO,Alignment and safety training is AI-only and requires training evidence.
+C11.1.2,AI_ONLY,,AISVS,PARTIAL,"Versioned alignment test suite run per release; repo/CI may show suite, results need runs."
+C11.1.3,AI_ONLY,,AISVS,NO,Evaluation against adversarial attacks needs test runs and results.
+C11.1.4,AI_ONLY,,AISVS,NO,Model hardening against adversarial inputs is AI-only; not code-verifiable.
+C11.1.5,AI_ONLY,,AISVS,PARTIAL,"Automated harmful-content-rate evaluator with regression flags; CI may show it, quality needs runs."
+C11.1.6,AI_ONLY,,AISVS,NO,Reporting adversarial versus clean evaluation results is AI evaluation methodology.
+C11.2.1,AI_SPECIALIZATION,V14.2.6,AISVS,PARTIAL,Minimum sensitive data returned per ASVS V14.2.6; applied to model-inferred sensitive attributes
+C11.2.2,AI_SPECIALIZATION,V2.4.1;V6.3.1,AISVS,YES,Anti-automation and rate limits in ASVS; AISVS sizes limits to model extraction threat model.
+C11.2.3,AI_ONLY,,AISVS,NO,Output calibration against overconfidence is model-level and AI-only.
+C11.2.4,AI_ONLY,,AISVS,YES,Differentially private training is AI-only; training code may show DP optimizer.
+C11.2.5,AI_ONLY,,AISVS,NO,Membership-inference simulation results require experiments.
+C11.3.1,AI_ONLY,,AISVS,PARTIAL,"Query-pattern extraction detection is AI-specific; mechanism visible, efficacy runtime."
+C11.3.2,AI_SPECIALIZATION,V15.3.1;V14.2.6,AISVS,YES,Return minimum data in ASVS; AISVS limits raw model outputs such as logits exposure; checkable in API code.
+C11.3.3,AI_ONLY,,AISVS,NO,Model watermarking or fingerprinting is AI-only and needs model artifacts.
+C11.3.4,AI_ONLY,,AISVS,PARTIAL,"Response measures on suspected extraction are AI-specific; handler visible, effectiveness runtime."
+C11.3.5,AI_SPECIALIZATION,V2.2.1,AISVS,YES,Input validation in ASVS; AISVS clamps decoding parameters like temperature and logit bias; checkable in API code.
+C11.4.1,AI_ONLY,,AISVS,PARTIAL,Anomaly detection on inputs before inference is AI-specific; integration visible only.
+C11.4.2,AI_ONLY,,AISVS,PARTIAL,"Gating actions on anomalous input is AI-specific; handler visible, thresholds runtime."
+C11.4.3,AI_ONLY,,AISVS,PARTIAL,Poisoning protection of the safety feedback pipeline is AI-only and process-based.
+C12.1.1,AI_SPECIALIZATION,V16.2.1;V16.3.3,AISVS,YES,Logging metadata in ASVS; AISVS adds AI session context and telemetry; checkable in code.
+C12.1.2,AI_SPECIALIZATION,V16.3.3;V16.2.1,AISVS,YES,Security event logging in ASVS; AISVS adds safety filter and policy decision logs.
+C12.1.3,AI_SPECIALIZATION,V16.2.1;V16.2.4,AISVS,YES,"Log metadata and common format in ASVS; AISVS specifies model, tokens, provider and operation fields."
+C12.1.4,AI_SPECIALIZATION,V16.2.1;V16.3.3,AISVS,YES,"Logging in ASVS; AISVS adds RAG retrieval event logging with query, documents and source."
+C12.2.1,AI_SPECIALIZATION,V16.3.3,AISVS,PARTIAL,Logging bypass attempts per ASVS V16.3.3; AISVS adds jailbreak and prompt injection alerting
+C12.2.2,AI_ONLY,,AISVS,PARTIAL,Behavioral anomaly detection on conversations is runtime and operational.
+C12.2.3,AI_ONLY,,AISVS,PARTIAL,Custom AI threat detection rules are SIEM operations.
+C12.2.4,AI_SPECIALIZATION,V16.2.1;V16.3.3,AISVS,YES,Log metadata in ASVS; AISVS requires query metadata in extraction alerts; detection side operational.
+C12.2.5,AI_ONLY,,AISVS,YES,"Token usage attribution per user, session and feature is AI-specific; instrumentation visible in code."
+C12.2.6,AI_ONLY,,AISVS,NO,C2 covert channel monitoring in LLM traffic is network operations.
+C12.3.1,AI_ONLY,,AISVS,NO,Data drift detection is ML operations with no ASVS analogue.
+C12.3.2,AI_ONLY,,AISVS,NO,Hallucination monitoring is AI-only and runtime evaluation.
+C12.3.3,AI_ONLY,,AISVS,NO,Hallucination time-series tracking is AI operations.
+C12.3.4,AI_ONLY,,AISVS,NO,Distinguishing behavioral shifts from drift is AI operations analysis.
+C12.4.1,AI_ONLY,,AISVS,NO,Proactive trigger analysis for autonomous actions is AI-specific governance.
+C12.4.2,AI_SPECIALIZATION,V16.2.1;V16.3.3,AISVS,YES,Log metadata including who and what in ASVS; AISVS adds approver identity and decision outcomes for agent actions.
+C12.4.3,AI_SPECIALIZATION,V16.3.3,AISVS,YES,Security event logging in ASVS; AISVS requires logging kill-switch activations and overrides.
+C12.5.1,AI_ONLY,,AISVS,PARTIAL,Dataset lineage records are AI data provenance and process-based.
+C12.5.2,AI_ONLY,,AISVS,PARTIAL,Logging of labeling activities is AI data operations.
+C12.5.3,AI_SPECIALIZATION,V16.4.2;V16.3.3,AISVS,PARTIAL,Log protection and security events in ASVS; AISVS requires immutable audit of all model changes; storage often external.
+C12.5.4,AI_ONLY,,AISVS,YES,"Tagging ingested documents with source, writer and timestamp is AI/RAG-specific; checkable in ingestion code."

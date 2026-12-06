@@ -1,0 +1,29 @@
+{
+  "description": "Checks outside ASVS and AISVS. 'trigger': always, or a trigger name, or a list (ANY).",
+  "checks": [
+    {"id": "M-MAL-1", "level": "L1", "trigger": "always", "expected_evidence": "absence", "code_verifiable": "YES", "batch": "METHOD-MAL",
+     "text": "Verify that no dependency in manifests or lock files is a known malicious package (OSV MAL- entries or equivalent)."},
+    {"id": "M-MAL-2", "level": "L1", "trigger": "always", "expected_evidence": "absence", "code_verifiable": "YES", "batch": "METHOD-MAL",
+     "text": "Verify that model and data files in the repository (pickle, torch, joblib and similar) contain no code that executes on load."},
+    {"id": "M-MAL-3", "level": "L1", "trigger": "always", "expected_evidence": "absence", "code_verifiable": "PARTIAL", "batch": "METHOD-MAL",
+     "text": "Verify that the code contains no logic backdoors: magic values that bypass authentication or authorization, hidden endpoints or commands, date- or environment-conditioned behaviour that changes security decisions."},
+    {"id": "M-MAL-4", "level": "L1", "trigger": "always", "expected_evidence": "absence", "code_verifiable": "YES", "batch": "METHOD-MAL",
+     "text": "Verify that install hooks, build scripts and CI configuration do not send data or secrets to destinations unrelated to the build."},
+    {"id": "M-MAL-5", "level": "L2", "trigger": "always", "expected_evidence": "absence", "code_verifiable": "PARTIAL", "batch": "METHOD-MAL",
+     "text": "Verify that no dependency is suspicious for its purpose: typosquatted names, packages unrelated to the project's function, or recently transferred maintainership combined with unexpected capabilities."},
+    {"id": "M-MAL-6", "level": "L2", "trigger": "always", "expected_evidence": "absence", "code_verifiable": "PARTIAL", "batch": "METHOD-MAL",
+     "text": "Verify that the repository contains no obfuscated code or unexplained binary blobs, and that code behaviour does not contradict its documentation."},
+
+    {"id": "M-XL-P1", "level": "L2", "trigger": "RAG", "expected_evidence": "presence", "code_verifiable": "PARTIAL", "batch": "METHOD-XL",
+     "text": "Cross-layer chain (MAESTRO P1): model hallucination or injected content in retrieved documents cannot lead to a harmful action or disclosure through downstream components."},
+    {"id": "M-XL-P3", "level": "L2", "trigger": ["RAG", "AGENT"], "expected_evidence": "presence", "code_verifiable": "PARTIAL", "batch": "METHOD-XL",
+     "text": "Cross-layer chain (MAESTRO P3): poisoned data in stores the model reads (RAG, memory, tool results) cannot propagate into agent actions or into data seen by other users or agents."},
+    {"id": "M-XL-P4", "level": "L2", "trigger": "LLM", "expected_evidence": "presence", "code_verifiable": "PARTIAL", "batch": "METHOD-XL",
+     "text": "Cross-layer chain (MAESTRO P4): model-influenced components cannot alter or suppress the logs and alerts used to detect their own misuse."},
+    {"id": "M-XL-P6", "level": "L1", "trigger": ["AGENT", "MCP"], "expected_evidence": "presence", "code_verifiable": "YES", "batch": "METHOD-XL",
+     "text": "Cross-layer chain (MAESTRO P6): no confused-deputy path where a lower-privileged party makes the model or a tool act with the privileges of the service or another user."},
+    {"id": "M-XL-P7", "level": "L2", "trigger": "AGENT", "expected_evidence": "presence", "code_verifiable": "PARTIAL", "batch": "METHOD-XL",
+     "text": "Cross-layer chain (MAESTRO P7): human approval cannot be overwhelmed or manipulated: approval requests are rate-limited, complete, and not shaped by untrusted content."}
+  ],
+  "notes": "MAESTRO P2 (framework exploit → infrastructure) and P5 (cascading trust failure) are not separate checks: P2 is covered by ASVS V13/V15 and AISVS C4/C6, P5 is a synthesis made in the report."
+}

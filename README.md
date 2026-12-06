@@ -25,7 +25,10 @@ AI audit harnesses and skills change every few months. This project fixes the pa
 
 - [docs/formats.md](docs/formats.md) — the artifact formats and the rules the validation script enforces.
 - [schemas/](schemas/) — JSON Schema 2020-12 for `architecture.json`, `checklist.json`, `findings.json` and `coverage.json`.
+- [catalogs/](catalogs/) — ASVS 5.0.0 and AISVS 1.01 requirements, the AISVS→ASVS mapping, applicability rules, method checks.
+- [prompts/](prompts/) — instructions for the agents of each stage.
+- [tools/](tools/) — inventory, checklist builder, validator, assembly and merge, verification, finalization, arena scoring. Python 3.9+, see `tools/requirements.txt`.
 
 ## Status
 
-Draft 0.1. The formats have gone through three rounds of independent review. They have not yet been tried on a real target.
+Draft 0.1. The formats went through three rounds of independent review; the tools and prompts through two. A first pilot on a real target (a RAG server from a benchmark set) ran stages 1–5 end to end; its findings drive the next revision.

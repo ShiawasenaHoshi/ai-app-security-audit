@@ -1,0 +1,4 @@
+jsonschema>=4.18
+referencing>=0.30
+cvss>=3.0
+pyyaml>=6

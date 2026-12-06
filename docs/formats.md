@@ -19,7 +19,7 @@ Primary reader of the report is a human (the client), then an LLM. The same arti
 
 Every artifact starts with the same `run` object:
 
-- `schema_version` — `"0.1"`; `methodology_version`.
+- `schema_version` — `"0.1"`; `methodology_version`; `models` — the model used per role (architecture, na_reviewer, checker, verifier, …). The methodology fixes roles, not models.
 - `run_id` — unique per audit run.
 - `target.commit` — full commit hash audited. All `file:line` references are against this commit.
 - `catalogs` — exact versions: `asvs: "5.0.0"`, `aisvs: "1.01"`, `mapping: "<version>"`.
@@ -104,9 +104,35 @@ Sections:
 14. `principals[]` (`P-`) — on whose behalf they act, credentials, permissions, delegation.
 15. `flows[]` (`FL-`) — one per key use case: ordered I-/CI-/S- steps. Diagrams (service architecture, information flows) are rendered into `architecture.md` as Mermaid.
 16. `gaps[]` (`G-`) — what cannot be seen in the repository and what to request, with `absence` evidence of the search.
-17. `triggers` — each with `present` (`true` / `false` / `"unknown"`) and evidence; `false` requires `absence` evidence; `"unknown"` (depends on deployment, e.g. a library whose exposure is decided by the host) requires a G- gap and is treated as present; `MCP` requires `roles` when `true` or `"unknown"` (list all plausible roles if unsure).
-    - AISVS gating: `LLM`, `RAG`, `AGENT`, `MCP`, `TRAIN`, `SELFHOST`, `EXPOSE`, `HW`, `EDGE`, `TENANT`, `MEDIA`.
-    - ASVS gating: `HTTP_API` (V4), `WEB_FRONTEND` (V3), `FILE_HANDLING` (V5), `AUTHN` (V6), `SESSION` (V7), `SELF_CONTAINED_TOKENS` (V9), `OAUTH` (V10), `GRAPHQL` (V4.3), `WEBSOCKET` (V4.4), `WEBRTC` (V17).
+17. `triggers` — each with `present` (`true` / `false` / `"unknown"`) and evidence; `false` requires `absence` evidence; `"unknown"` (depends on deployment, e.g. a library whose exposure is decided by the host) requires a G- gap and is treated as present; `MCP` requires `roles` when `true` or `"unknown"` (list all plausible roles if unsure). When unsure between `false` and `"unknown"`, choose `"unknown"`: a wrong `false` silently removes checks. Definitions (§2.1).
+
+### 2.1 Trigger definitions
+
+| Trigger | Present when | Not present when | Gates |
+|---|---|---|---|
+| `LLM` | the code sends text to a generative or embedding model (API or local) | models only appear in docs or tests | AISVS default |
+| `RAG` | model context is built from retrieved content: vector search, full-text search, web search, files, long-term memory | retrieval exists but its results never reach a model | AISVS C8, C7.4, C5.2.2–3 |
+| `AGENT` | model output selects or parametrizes an action: tool or function calls, code execution, multi-step loops, delegation to other agents | model output is only shown to or returned to the caller | AISVS C9, C12.4, C5.2.5 |
+| `MCP` | the code is an MCP client, server or proxy (`roles`) | MCP is only mentioned | AISVS C10 |
+| `TRAIN` | the repository trains, fine-tunes (including via a provider's fine-tuning API), labels data or builds training datasets | only inference | AISVS C1, C3.5, parts of C11/C12 |
+| `SELFHOST` | the application loads or serves model weights itself (local runtime, open-weights, self-hosted inference server under its control) | models are only reached as an external API | AISVS C3.1–3.3, C4.1, C6 |
+| `EXPOSE` | a model the operator owns or fine-tuned is reachable by parties outside the operator (so it can be probed or extracted) | only a third-party provider's stock model is reachable through the app | AISVS C11.3 |
+| `HW` | the operator's own accelerators or GPU hosts are in scope | managed infrastructure only | AISVS C4.2 |
+| `EDGE` | a model is shipped to user devices (mobile, IoT, desktop bundles) | inference only on servers | AISVS C4.3 |
+| `TENANT` | one deployment serves several customers or data-isolation domains | single tenant | AISVS C5.3 |
+| `MEDIA` | the application generates images, audio or video | text only | AISVS C7.4.4 |
+| `HTTP_API` | the application exposes HTTP endpoints | CLI or library only | ASVS V4 |
+| `WEB_FRONTEND` | the application serves HTML/JS rendered in a browser | API only | ASVS V3 |
+| `FILE_HANDLING` | it accepts, stores or serves user-supplied files | no file I/O from untrusted parties | ASVS V5 |
+| `AUTHN` | it authenticates users or callers itself | authentication is fully absent and not expected — use `"unknown"` if it is expected to be done by a proxy | ASVS V6 |
+| `SESSION` | it maintains user sessions (cookies, session tokens) | stateless per-request auth or none | ASVS V7 |
+| `SELF_CONTAINED_TOKENS` | it issues or validates JWTs or similar self-contained tokens | opaque tokens only, or no tokens | ASVS V9 |
+| `OAUTH` | it acts as an OAuth/OIDC client, resource server or authorization server | none | ASVS V10 |
+| `GRAPHQL` | it exposes a GraphQL endpoint | none | ASVS V4.3 |
+| `WEBSOCKET` | it exposes WebSocket endpoints | SSE or plain HTTP only | ASVS V4.4 |
+| `WEBRTC` | it uses WebRTC (signalling, TURN, media) | none | ASVS V17 |
+
+Trigger values are decided on the product code. Demo, example and test code count only if they ship with the product or are deployed; otherwise record them in `inventory` as excluded.
 
 Elements that are derived rather than observed (`trust_domains`, `flows`) do not carry their own evidence; everything else does.
 

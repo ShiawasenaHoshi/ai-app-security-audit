@@ -1,0 +1,70 @@
+{
+  "description": "Which trigger makes a requirement applicable. The most specific prefix wins (requirement > section > chapter). 'always' = no trigger needed. A list means ANY of the triggers. A trigger with present 'unknown' counts as present.",
+  "asvs": {
+    "default": "always",
+    "rules": {
+      "V3": "WEB_FRONTEND",
+      "V4": "HTTP_API",
+      "V4.3": "GRAPHQL",
+      "V4.4": "WEBSOCKET",
+      "V5": "FILE_HANDLING",
+      "V6": "AUTHN",
+      "V7": "SESSION",
+      "V9": "SELF_CONTAINED_TOKENS",
+      "V10": "OAUTH",
+      "V17": "WEBRTC"
+    }
+  },
+  "aisvs": {
+    "default": "LLM",
+    "rules": {
+      "C1": "TRAIN",
+      "C2": "LLM",
+      "C3.1": "SELFHOST",
+      "C3.2": "SELFHOST",
+      "C3.2.3": "LLM",
+      "C3.3": "SELFHOST",
+      "C3.4": "LLM",
+      "C3.4.2": "TRAIN",
+      "C3.5": "TRAIN",
+      "C4.1": "SELFHOST",
+      "C4.2": "HW",
+      "C4.3": "EDGE",
+      "C5.1": "LLM",
+      "C5.2": "LLM",
+      "C5.2.2": "RAG",
+      "C5.2.3": "RAG",
+      "C5.2.5": "AGENT",
+      "C5.2.6": ["SELFHOST", "TRAIN"],
+      "C5.3": "TENANT",
+      "C6": ["SELFHOST", "TRAIN"],
+      "C7.1": "LLM",
+      "C7.2": "LLM",
+      "C7.3": "LLM",
+      "C7.4": "RAG",
+      "C7.4.4": "MEDIA",
+      "C8": "RAG",
+      "C9": "AGENT",
+      "C10": "MCP",
+      "C11.1": "LLM",
+      "C11.1.1": "TRAIN",
+      "C11.1.4": "TRAIN",
+      "C11.2": "LLM",
+      "C11.2.3": "SELFHOST",
+      "C11.2.4": "TRAIN",
+      "C11.2.5": "TRAIN",
+      "C11.3": "EXPOSE",
+      "C11.3.5": "LLM",
+      "C11.4": "LLM",
+      "C11.4.3": "TRAIN",
+      "C12": "LLM",
+      "C12.4": "AGENT",
+      "C12.5.1": "TRAIN",
+      "C12.5.2": "TRAIN",
+      "C12.5.4": "RAG"
+    },
+    "notes": {
+      "C10": "Within C10 requirements address MCP clients, servers or proxies. Role filtering is not automated yet: the checker marks requirements for absent roles NOT_CHECKED with proposed_na."
+    }
+  }
+}

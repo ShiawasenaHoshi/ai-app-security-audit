@@ -1034,7 +1034,11 @@
               "model_file",
               "other",
               "agent_config",
-              "instruction_file"
+              "instruction_file",
+              "llm_client",
+              "vector_store",
+              "api_schema",
+              "skipped_dir"
             ]
           },
           "path": {

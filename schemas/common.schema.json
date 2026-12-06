@@ -82,6 +82,13 @@
         },
         "methodology_version": {
           "type": "string"
+        },
+        "models": {
+          "type": "object",
+          "description": "Model used per role, e.g. {\"architecture\": \"claude-opus-...\", \"checker\": \"claude-sonnet-...\"}. Methodology fixes roles, not models.",
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       }
     },
