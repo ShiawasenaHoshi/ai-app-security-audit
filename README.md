@@ -32,3 +32,7 @@ AI audit harnesses and skills change every few months. This project fixes the pa
 ## Status
 
 Draft 0.3. The formats went through three rounds of independent review; the tools and prompts through two. Two pilots on benchmark targets (a RAG server and an MCP browser-automation server) ran all stages end to end; this revision applies their findings: clusters instead of destructive merging, verifier corrections and new findings, a split severity for control gaps, the re-check loop, a random PASS spot-check and an executive summary.
+
+## Licence
+
+Code and documentation: MIT, see [LICENSE](LICENSE). OWASP ASVS and AISVS requirement texts in [catalogs/](catalogs/) and the files derived from them: CC BY-SA 4.0, see [catalogs/README.md](catalogs/README.md).
